@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="xv-build" content="0c85eaa9a1">
+<meta name="xv-build" content="e7855a10ca">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#15161f">
 <meta name="apple-mobile-web-app-title" content="Xverse">
@@ -1002,13 +1002,14 @@ function openEvent(id, opt) {
         ${e.note ? `<p style="white-space:pre-wrap;color:var(--ink);font-size:14px;margin:10px 0 0">${esc(e.note)}</p>` : ""}
         ${order ? "" : `<button class="calbtn" data-evics><svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg>Add to my calendar</button>`}
         ${e.canShare && !S.preview && !e.closed ? `<button class="calbtn" data-share><svg class="i" viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/></svg>${order ? "Share Order Link" : e.act === "rsvp" ? "Share RSVP Link" : "Share Event Link"}</button>` : ""}</div>` : ""}
+      ${core && e.act !== "fyi" ? `<div class="card" style="text-align:left"><b>Results</b><p id="resSum" style="margin:6px 0 0">Loading counts…</p><div class="btns" style="justify-content:flex-start"><button class="btn rose" data-evres>View results ›</button></div></div>` : ""}
       ${rb ? `<div id="rsArea">${rb.html()}</div>` : asked ? `<div class="card" style="text-align:left"><p style="margin:0">You're not on the invite list for this event.</p></div>` : ""}
       ${order && e.mine && e.mine.status === "ordered" && !e.closed ? `<p style="text-align:center;margin:0 0 14px"><button class="linkbtn" data-rwithdraw style="color:var(--bad)">Withdraw my order</button></p>` : ""}
       ${e.album ? `<div class="card" style="text-align:left"><div style="display:flex;justify-content:space-between"><b>Event album · ${photos.length}</b>${photos.length ? `<button class="linkbtn" data-evf="${esc(id)}">See all ›</button>` : ""}</div>
         ${photos.length ? `<div class="egrid">${photos.slice(0, 8).map(x => `<button data-evph="${esc(x.id)}"><img alt=""></button>`).join("")}</div>` : `<p style="margin:8px 0 0">No photos yet.</p>`}
         ${e.canUpload && e.status !== "cancelled" && asked ? `<button class="calbtn" data-evadd>Add photos to this event</button>` : ""}</div>` : ""}
-      ${core ? `<div class="card" style="text-align:left"><b>Core team</b><p style="margin:6px 0 0">${order ? "Orders aren't added to the calendar." : e.cal ? "Linked with the EXO Calendar of Events." : "Not in the EXO Calendar of Events."}${e.recurring ? " Repeating entry: edit its date in the calendar." : ""}</p>
-        <div class="btns" style="justify-content:flex-start">${e.act !== "fyi" ? `<button class="btn rose" data-evres>Results</button>` : ""}<button class="btn ghost" data-evedit>Edit</button><button class="btn ghost" data-evprev>Preview as FC</button>${e.status === "cancelled" ? `<button class="btn ghost" data-evundo>Restore</button>` : `<button class="btn ghost" data-evcancel style="color:var(--bad)">Cancel</button>`}</div></div>` : ""}
+      ${core ? `<div class="card" style="text-align:left"><b>Manage event</b><p style="margin:6px 0 0">${order ? "Orders aren't added to the calendar." : e.cal ? "Linked with the EXO Calendar of Events." : "Not in the EXO Calendar of Events."}${e.recurring ? " Repeating entry: edit its date in the calendar." : ""}</p>
+        <div class="btns" style="justify-content:flex-start"><button class="btn ghost" data-evedit>Edit</button><button class="btn ghost" data-evprev>Preview as FC</button>${e.status === "cancelled" ? `<button class="btn ghost" data-evundo>Restore</button>` : `<button class="btn ghost" data-evcancel style="color:var(--bad)">Cancel</button>`}</div></div>` : ""}
     </div>
     ${rb ? respondBar(re, rb.st) : e.canUpload && e.album && e.status !== "cancelled" ? `<div class="evbar"><button class="btn rose" data-evadd>Add photos to this event</button></div>` : ""}`;
   P.innerHTML = page();
@@ -1018,6 +1019,14 @@ function openEvent(id, opt) {
     if (u) setImg(img, u); else getThumbs([pid], 400).then(() => TH[pid + "|400"] && setImg(img, TH[pid + "|400"]));
   });
   thumbsIn();
+  // core team: live counts in the Results card (the full lists stay behind "View results")
+  if ($("resSum")) call("results", { id: e.id }).then(r => {
+    const el = $("resSum"); if (!el) return;
+    if (!r || !r.ok) { el.textContent = "Couldn't load the counts. Tap View results."; return; }
+    const rows = r.rows || [], cnt = st => rows.filter(x => x.status === st).length, nr = (r.noReply || []).length;
+    el.innerHTML = e.kind === "order" ? `Ordered <b>${cnt("ordered")}</b> · No order yet <b>${nr}</b>`
+      : `Going <b>${cnt("going")}</b> · Not going <b>${cnt("not")}</b> · No reply <b>${nr}</b>`;
+  }).catch(() => { const el = $("resSum"); if (el) el.textContent = "Couldn't load the counts. Tap View results."; });
   // keep the page fresh but don't jump: only the answer area and the bottom bar redraw
   const redraw = () => { const A = $("rsArea"); if (A) A.innerHTML = rb.html(); const bar = P.querySelector(".evbar"); if (bar) bar.outerHTML = respondBar(re, rb.st); else if (rb) P.insertAdjacentHTML("beforeend", respondBar(e, rb.st)); };
   P.onclick = ev => {
@@ -2242,7 +2251,7 @@ const RESOLVE = new URLSearchParams(location.search).get("resolve");
 if (RESOLVE) resolvePage(RESOLVE); else openApp();
 
 // ---- update checker: open copies (Home Screen app / old tab) move to the latest published version ----
-const XV_BUILD = "0c85eaa9a1";
+const XV_BUILD = "e7855a10ca";
 const UPD = { last: 0, ready: "" };
 (() => { const q = new URLSearchParams(location.search); if (!q.has("xvv")) return; q.delete("xvv"); const s = q.toString();
   try { history.replaceState(history.state, "", location.pathname + (s ? "?" + s : "") + location.hash); } catch (e) {} })();
