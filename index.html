@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="xv-build" content="378de18295">
+<meta name="xv-build" content="096654defb">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#15161f">
 <meta name="apple-mobile-web-app-title" content="Xverse">
@@ -942,12 +942,12 @@ function renderEvents() {
   const past = evs.filter(e => evEndMs(e) <= now && (shown(e) || core)).reverse();      // core: past entries kept from FCs too (badge "Hidden")
   const hidden = core ? live.filter(e => e.see === "hidden" && evEndMs(e) > now) : [];
   const cancelled = core ? S.events.filter(e => e.status === "cancelled") : [];
-  // like a calendar: past events above (greyed, oldest first), and the page opens at the next upcoming one
-  let h = past.length ? `<div class="evsec">Past</div><div class="evpast">${past.slice().reverse().map(evCard).join("")}</div>` : "";
-  h += `<div id="evNow"></div><div class="evhead"><h2>Events</h2>${core ? `<span><button class="btn ghost" data-guests style="padding:9px 12px">Guests</button> <button class="btn ghost" data-ordnew style="padding:9px 12px">+ Order</button> <button class="btn rose" data-evnew style="padding:9px 14px">+ Event</button></span>` : ""}</div>`;
+  // past events fold away like Cancelled (newest first); the page opens at the top
+  let h = `<div id="evNow"></div><div class="evhead"><h2>Events</h2>${core ? `<span><button class="btn ghost" data-guests style="padding:9px 12px">Guests</button> <button class="btn ghost" data-ordnew style="padding:9px 12px">+ Order</button> <button class="btn rose" data-evnew style="padding:9px 14px">+ Event</button></span>` : ""}</div>`;
   if (orders.length) h += `<div class="evsec">Orders</div>` + orders.map(evCard).join("");
   h += up.length ? `<div class="evsec">Upcoming</div>` + up.map(evCard).join("") : `<div class="card"><p>No upcoming events right now.</p></div>`;
   if (hidden.length) h += `<details class="more2"><summary>From the calendar, not shown to FCs · ${hidden.length} ›</summary>${hidden.map(evCard).join("")}</details>`;
+  if (past.length) h += `<details class="more2 evpast"><summary>Past · ${past.length} ›</summary>${past.map(evCard).join("")}</details>`;
   if (cancelled.length) h += `<details class="more2"><summary>Cancelled · ${cancelled.length} ›</summary>${cancelled.map(evCard).join("")}</details>`;
   $("evList").innerHTML = h + `<div id="evPad"></div>`;
 }
@@ -2259,7 +2259,7 @@ const RESOLVE = new URLSearchParams(location.search).get("resolve");
 if (RESOLVE) resolvePage(RESOLVE); else openApp();
 
 // ---- update checker: open copies (Home Screen app / old tab) move to the latest published version ----
-const XV_BUILD = "378de18295";
+const XV_BUILD = "096654defb";
 const UPD = { last: 0, ready: "" };
 (() => { const q = new URLSearchParams(location.search); if (!q.has("xvv")) return; q.delete("xvv"); const s = q.toString();
   try { history.replaceState(history.state, "", location.pathname + (s ? "?" + s : "") + location.hash); } catch (e) {} })();
