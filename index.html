@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="xv-build" content="10b9c16823">
+<meta name="xv-build" content="94d3211f63">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#15161f">
 <meta name="apple-mobile-web-app-title" content="Xverse">
@@ -729,7 +729,7 @@ function fbody(it) {
     + (pills || can ? `<div class="fsoc">${pills}${can ? `<button class="rpill" data-fradd aria-label="Add a reaction">${ICON.smile}</button>` : ""}${(it.r || []).length ? `<button class="rwho" data-frwho>${esc(whoLine(it))}</button>` : ""}</div>` : "")
     + (it.c ? `<button class="fall" data-fc>${it.c > 2 ? `View all ${it.c} comments` : it.c === 1 ? "View comment" : "View comments"}</button>` : "")
     + cms.slice(-2).map(c => `<div class="fcm"><b>${esc(c[1])}</b>${withMentions(c[3])}</div>`).join("")
-    + (can ? `<div class="cbox fbox"><div class="mlist" hidden></div><textarea data-ft rows="1" maxlength="300" placeholder="Add a comment… type @ to mention"></textarea><button class="btn rose" data-fs aria-label="Send">${ICON.send}</button></div>` : "");
+    + (can ? `<div class="cbox fbox"><div class="mlist" hidden></div><textarea data-ft rows="1" maxlength="300" placeholder="Add a comment…"></textarea><button class="btn rose" data-fs aria-label="Send">${ICON.send}</button></div>` : "");
 }
 function fcard(it, i) {
   return `<article class="fcard" data-id="${esc(it.id)}"><div class="fh"><b>${esc(it.by)}</b><span>${esc(fmtShort(it.taken || it.at))}</span>${newPhoto(it) ? `<span class="fdot" title="New"></span>` : ""}${it.canEdit ? `<button class="fmore" data-fedit>Edit</button>` : ""}</div>
@@ -2461,7 +2461,7 @@ const RESOLVE = new URLSearchParams(location.search).get("resolve");
 if (RESOLVE) resolvePage(RESOLVE); else openApp();
 
 // ---- update checker: open copies (Home Screen app / old tab) move to the latest published version ----
-const XV_BUILD = "10b9c16823";
+const XV_BUILD = "94d3211f63";
 const UPD = { last: 0, ready: "" };
 (() => { const q = new URLSearchParams(location.search); if (!q.has("xvv")) return; q.delete("xvv"); const s = q.toString();
   try { history.replaceState(history.state, "", location.pathname + (s ? "?" + s : "") + location.hash); } catch (e) {} })();
