@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="xv-build" content="096654defb">
+<meta name="xv-build" content="10b9c16823">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#15161f">
 <meta name="apple-mobile-web-app-title" content="Xverse">
@@ -49,7 +49,46 @@ main{max-width:640px;margin:0 auto;padding:14px}
 .chip{flex:none;border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 13px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
 .chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 .chip svg{width:16px;height:16px}
-.count{font-size:13px;color:var(--muted);margin:0 0 8px}
+.count{font-size:13px;color:var(--muted);margin:0}
+.cntrow{display:flex;justify-content:space-between;align-items:center;margin:0 0 8px;min-height:30px}
+.lay{display:flex;background:#efe9e0;border-radius:10px;padding:2px}
+.lay button{border:0;background:none;border-radius:8px;width:36px;height:28px;display:flex;align-items:center;justify-content:center;color:var(--muted);cursor:pointer;padding:0}
+.lay button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.lay svg{width:18px;height:18px;fill:currentColor}
+/* photo by photo */
+.feed{display:flex;flex-direction:column;gap:14px}
+.fcard{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.fh{display:flex;align-items:center;gap:8px;padding:10px 12px;font-size:13px;color:var(--muted)}
+.fh b{color:var(--ink);font-size:14px}
+.fh .fdot{width:9px;height:9px;border-radius:50%;background:var(--soft)}
+.fh .fmore{margin-left:auto;border:0;background:none;color:var(--muted);font-size:13px;font-weight:600;cursor:pointer;padding:4px 2px}
+.fimg{position:relative;display:block;width:100%;border:0;padding:0;background:#e3dbd0;cursor:pointer;overflow:hidden}
+.fimg img{width:100%;height:100%;object-fit:cover;display:block;opacity:0;transition:opacity .25s}
+.fimg img.ld{opacity:1}
+.fimg .vb{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:58px;height:58px;border-radius:50%;background:rgba(0,0,0,.45);color:#fff;display:flex;align-items:center;justify-content:center}
+.fimg .vb svg{width:30px;height:30px}
+.fbody{padding:10px 12px 12px}
+.fcap{font-size:15px;white-space:pre-wrap;word-break:break-word;margin:0 0 6px;color:var(--ink)}
+.fcap .at,.fcm .at{color:var(--rose2);font-weight:600}
+.ftags{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}
+.ftags span,.ftags button{font-size:12px;border-radius:999px;padding:3px 9px;background:#f3eee7;color:var(--ink);border:0;font-family:inherit}
+.ftags .e{background:#f6e3df;color:var(--rose2);font-weight:600;cursor:pointer}
+.ftags .h{color:var(--rose2)}
+.fsoc{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:2px 0 4px}
+.fsoc .rpill{background:#f3eee7;color:var(--ink)}
+.fsoc .rpill.mine{background:#f6e3df;box-shadow:0 0 0 1px var(--soft) inset}
+.fsoc .rwho{color:var(--muted)}
+.fall{display:block;border:0;background:none;color:var(--muted);font-size:13px;font-weight:600;padding:4px 0;cursor:pointer}
+.fcm{font-size:14px;margin:3px 0;white-space:pre-wrap;word-break:break-word}
+.fcm b{margin-right:5px}
+.fbox{margin-top:8px}
+.fbox textarea{min-height:40px;font-size:15px;padding:9px 12px}
+.fbox .btn{padding:9px 12px}
+.fmorebtn{display:block;margin:6px auto 0}
+.vcap{font-size:14px;white-space:pre-wrap;word-break:break-word;margin:4px 0 2px;max-height:30vh;overflow-y:auto}
+.capbox textarea{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;resize:none;min-height:44px;background:#fff;color:var(--ink);box-sizing:border-box}
+.capbox .muted{font-size:12px;color:var(--muted)}
+.tsstrip button .cd{position:absolute;left:4px;top:4px;width:9px;height:9px;border-radius:50%;background:var(--rose2);box-shadow:0 0 0 2px #fff}
 
 /* grid */
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;border-radius:12px;overflow:hidden}
@@ -275,7 +314,7 @@ details.more2 summary{cursor:pointer;color:var(--muted);font-size:13px;font-weig
       <div id="joinbar"></div>
       <div class="tsearch"><input id="tagQ" placeholder="Search tags, e.g. cedli" autocomplete="off" autocapitalize="none"><div class="hits" id="tagHits" hidden></div></div>
       <div class="chips" id="chips"></div>
-      <p class="count" id="count"></p>
+      <div class="cntrow"><p class="count" id="count"></p><div class="lay" id="lay"></div></div>
       <div class="grid" id="grid"></div>
       <div class="card" id="empty" hidden></div>
       <p class="foot" id="foot"></p>
@@ -307,6 +346,7 @@ details.more2 summary{cursor:pointer;color:var(--muted);font-size:13px;font-weig
   </div>
   <div class="vbot">
     <div class="vcred" id="vCred"></div>
+    <div class="vcap" id="vCap" hidden></div>
     <div class="vtags" id="vTags"></div>
     <div class="vsoc" id="vSoc"></div>
     <div class="vact" id="vAct"></div>
@@ -325,6 +365,8 @@ const S = { pass: null, me: null, people: [], items: null, comments: {}, events:
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const ICON = {
+  grid: `<svg viewBox="0 0 24 24"><path d="M3 3h5v5H3zM9.5 3h5v5h-5zM16 3h5v5h-5zM3 9.5h5v5H3zM9.5 9.5h5v5h-5zM16 9.5h5v5h-5zM3 16h5v5H3zM9.5 16h5v5h-5zM16 16h5v5h-5z"/></svg>`,
+  feed: `<svg viewBox="0 0 24 24"><rect x="3" y="2.5" width="18" height="12" rx="2"/><rect x="3" y="16.5" width="18" height="2" rx="1"/><rect x="3" y="20" width="11" height="1.8" rx=".9"/></svg>`,
   hd: `<svg class="m" viewBox="0 0 24 24"><path d="M19 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-8 12H9.5v-2h-2v2H6V9h1.5v2.5h2V9H11v6zm2-6h4c.55 0 1 .45 1 1v4c0 .55-.45 1-1 1h-4V9zm1.5 4.5h2v-3h-2v3z"/></svg>`,
   dl: `<svg class="m" viewBox="0 0 24 24"><path d="M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z"/></svg>`,
   tag: `<svg class="m" viewBox="0 0 24 24"><path d="M15 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2H6zm9 4c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>`,
@@ -616,21 +658,27 @@ function render() {
   $("chips").innerHTML = chips;
   evDot();
 
-  const list = filtered();
+  const fk = f.k + "|" + (f.v || "") + "|" + (S.yr || "");
+  if (fk !== S.fk) { S.fk = fk; S.shuf = null; S.feedN = FEED_STEP; }   // a new album opened: fresh random order (events), back to the top chunk
+  const list = shown(), lay = layout();
   const v = list.filter(x => x.video).length, p = list.length - v;
   const part = (n, w) => n ? `${n} ${w}${n === 1 ? "" : "s"}` : "";
   $("count").textContent = [part(p, "photo"), part(v, "video")].filter(Boolean).join(" · ");
   const older = (S.items || []).some(x => yearOfIt(x) < (S.yr || SG_Y()));
   $("foot").innerHTML = (older && ["all", "me", "mine"].includes(f.k) && !S.yr ? `Earlier years are in <button class="linkbtn" data-tab="memories">Memories</button><br>` : "") + `Signed in as ${esc(me.alias || "")} (${esc(me.email || "")}) · <button class="linkbtn" data-switch>Switch account</button>`;
+  $("lay").innerHTML = list.length ? `<button data-lay="grid" class="${lay === "grid" ? "on" : ""}" aria-label="Grid">${ICON.grid}</button><button data-lay="feed" class="${lay === "feed" ? "on" : ""}" aria-label="Photo by photo">${ICON.feed}</button>` : "";
   const empty = $("empty");
+  $("album").hidden = false;
   if (!list.length) {
-    $("grid").innerHTML = "";
+    $("grid").className = "grid"; $("grid").innerHTML = "";
     const msg = f.k === "all" ? (me.canUpload ? "No moments yet. Be the first to add one!" : "No moments yet.")
       : f.k === "me" ? "No photos of you yet. When someone tags you, they show up here."
       : f.k === "mine" ? "You haven't added any yet." : "Nothing here yet.";
     empty.innerHTML = `<div class="ico">${ICON.photo}</div><p>${msg}</p>`; empty.hidden = false;
   } else {
     empty.hidden = true;
+    if (lay === "feed") return renderFeed(list);
+    $("grid").className = "grid";
     let lastNew = -1;
     if (f.k === "all") list.forEach((it, i) => { if (newPhoto(it)) lastNew = i; });
     $("grid").innerHTML = list.map((it, i) => `<button class="tile" data-i="${i}" data-id="${esc(it.id)}" aria-label="${it.video ? "Video" : "Photo"} by ${esc(it.by)}${isNew(it) ? ", new" : ""}"><img alt="">${it.video ? `<span class="vb">${ICON.play}</span>` : ""}${isNew(it) ? `<span class="dot"></span>` : ""}</button>`
@@ -643,6 +691,127 @@ function render() {
   $("album").hidden = false;
 }
 function setImg(img, url) { img.onload = () => img.classList.add("ld"); img.src = url; }
+
+/* ---------- layouts: Grid or Photo by photo (remembered on this phone, separately for Moments and event albums) ---------- */
+const FEED_STEP = 12;
+const layKey = () => S.filter.k === "event" ? "e" : "m";
+function layout() { try { return JSON.parse(localStorage.getItem("xv-layout") || "{}")[layKey()] || "grid"; } catch (e) { return "grid"; } }
+function setLayout(v) {
+  let o = {}; try { o = JSON.parse(localStorage.getItem("xv-layout") || "{}") || {}; } catch (e) {}
+  o[layKey()] = v; try { localStorage.setItem("xv-layout", JSON.stringify(o)); } catch (e) {}
+  render();
+}
+// What's on screen, in order. Event albums photo by photo: photos you haven't seen first, then the rest in a random order
+// (shuffled each time the album is opened, kept while you scroll or look at a photo).
+function shown() {
+  const list = filtered();
+  if (S.filter.k !== "event" || layout() !== "feed") return list;
+  if (!S.shuf) {
+    const fresh = list.filter(newPhoto), rest = list.filter(x => !newPhoto(x));
+    for (let i = rest.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]]; }
+    S.shuf = { ids: fresh.concat(rest).map(x => x.id), nNew: fresh.length };
+  }
+  const pos = {}; S.shuf.ids.forEach((id, i) => pos[id] = i);
+  return list.slice().sort((a, b) => (a.id in pos ? pos[a.id] : -1) - (b.id in pos ? pos[b.id] : -1));   // added since: on top
+}
+function feedRatio(it) {
+  let w = it.pw || 1, h = it.ph || 1; if ((it.rot || 0) % 2) [w, h] = [h, w];
+  return Math.min(1.91, Math.max(0.8, w / h)).toFixed(4);
+}
+function fbody(it) {
+  const can = S.me && S.me.canSocial, evl = it.ev && S.evLabels[it.ev];
+  const tags = (evl && S.filter.k !== "event" ? `<button class="e" data-evf="${esc(it.ev)}">#${esc(evl.tag || evl.t)}</button>` : "")
+    + it.people.map(n => `<span>${esc(alias(n))}</span>`).join("") + it.tags.map(t => `<span class="h">#${esc(t)}</span>`).join("");
+  const pills = (it.r || []).map(x => `<button class="rpill${x[2] ? " mine" : ""}" data-fr="${esc(x[0])}"${can ? "" : " disabled"}>${esc(x[0])}<b>${x[1]}</b></button>`).join("");
+  const cms = S.comments[it.id] || [];
+  return (it.cap ? `<p class="fcap">${withMentions(it.cap)}</p>` : "")
+    + (tags ? `<div class="ftags">${tags}</div>` : "")
+    + (pills || can ? `<div class="fsoc">${pills}${can ? `<button class="rpill" data-fradd aria-label="Add a reaction">${ICON.smile}</button>` : ""}${(it.r || []).length ? `<button class="rwho" data-frwho>${esc(whoLine(it))}</button>` : ""}</div>` : "")
+    + (it.c ? `<button class="fall" data-fc>${it.c > 2 ? `View all ${it.c} comments` : it.c === 1 ? "View comment" : "View comments"}</button>` : "")
+    + cms.slice(-2).map(c => `<div class="fcm"><b>${esc(c[1])}</b>${withMentions(c[3])}</div>`).join("")
+    + (can ? `<div class="cbox fbox"><div class="mlist" hidden></div><textarea data-ft rows="1" maxlength="300" placeholder="Add a comment… type @ to mention"></textarea><button class="btn rose" data-fs aria-label="Send">${ICON.send}</button></div>` : "");
+}
+function fcard(it, i) {
+  return `<article class="fcard" data-id="${esc(it.id)}"><div class="fh"><b>${esc(it.by)}</b><span>${esc(fmtShort(it.taken || it.at))}</span>${newPhoto(it) ? `<span class="fdot" title="New"></span>` : ""}${it.canEdit ? `<button class="fmore" data-fedit>Edit</button>` : ""}</div>
+    <button class="fimg" data-fi="${i}" data-id="${esc(it.id)}" style="aspect-ratio:${feedRatio(it)}" aria-label="Open ${it.video ? "video" : "photo"} by ${esc(it.by)}"><img alt="">${it.video ? `<span class="vb">${ICON.play}</span>` : ""}</button>
+    <div class="fbody">${fbody(it)}</div></article>`;
+}
+function feedHtml(list, a, b) {
+  let h = "";
+  for (let i = a; i < b; i++) h += fcard(list[i], i) + (i === S.caughtAt && i < list.length - 1 ? `<div class="caught">You're all caught up</div>` : "");
+  return h + (b < list.length ? `<button class="btn ghost fmorebtn" data-fmore>Show more</button>` : "");
+}
+function renderFeed(list) {
+  const G = $("grid");
+  // keep anything being typed in a comment box when the album refreshes
+  const typed = {}, act = document.activeElement, actId = act && act.matches && act.matches("[data-ft]") ? act.closest(".fcard").dataset.id : "";
+  G.querySelectorAll(".fcard [data-ft]").forEach(t => { if (t.value) typed[t.closest(".fcard").dataset.id] = t.value; });
+  S.caughtAt = S.filter.k === "event" && S.shuf ? S.shuf.nNew - 1 : -1;
+  if (S.filter.k === "all") list.forEach((it, i) => { if (newPhoto(it)) S.caughtAt = i; });
+  G.className = "feed";
+  G.innerHTML = feedHtml(list, 0, Math.min(list.length, S.feedN || FEED_STEP));
+  Object.keys(typed).forEach(id => { const t = G.querySelector(`.fcard[data-id="${CSS.escape(id)}"] [data-ft]`); if (t) t.value = typed[id]; });
+  if (actId) { const t = G.querySelector(`.fcard[data-id="${CSS.escape(actId)}"] [data-ft]`); if (t) t.focus({ preventScroll: true }); }
+  wireFeed(G);
+}
+function feedMore() {
+  const list = shown(), G = $("grid"), a = Math.min(list.length, S.feedN || FEED_STEP);
+  S.feedN = Math.min(list.length, a + FEED_STEP);
+  const btn = G.querySelector("[data-fmore]"); if (btn) btn.remove();
+  G.insertAdjacentHTML("beforeend", feedHtml(list, a, S.feedN));
+  wireFeed(G);
+}
+let _fimg = null, _fseen = null, _fmore = null;
+function wireFeed(root) {
+  if (!_fimg) _fimg = new IntersectionObserver(es => {
+    const ids = [];
+    es.forEach(e => { if (e.isIntersecting) { _fimg.unobserve(e.target); ids.push(e.target.dataset.id); } });
+    for (let k = 0; k < ids.length; k += 4) {
+      const part = ids.slice(k, k + 4);
+      getThumbs(part, 1600).then(() => part.forEach(id => { const u = TH[id + "|1600"]; if (u) feedImg(id, u); }));
+    }
+  }, { rootMargin: "900px 0px" });
+  // seen after about a second on screen (the new-photo dot goes away)
+  if (!_fseen) { const tm = {}; _fseen = new IntersectionObserver(es => es.forEach(e => {
+    const id = e.target.dataset.id;
+    if (e.isIntersecting) tm[id] = setTimeout(() => { _fseen.unobserve(e.target); markSeen(id); const c = e.target.closest(".fcard"), d = c && c.querySelector(".fdot"); if (d) d.remove(); }, 1000);
+    else clearTimeout(tm[id]);
+  }), { threshold: 0.5 }); }
+  if (!_fmore) _fmore = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { _fmore.unobserve(e.target); feedMore(); } }), { rootMargin: "600px 0px" });
+  root.querySelectorAll(".fimg:not([data-w])").forEach(b => {
+    b.dataset.w = 1; const id = b.dataset.id, img = b.querySelector("img");
+    if (TH[id + "|1600"]) setImg(img, TH[id + "|1600"]);
+    else { if (TH[id + "|400"]) setImg(img, TH[id + "|400"]); _fimg.observe(b); }
+    const it = byId(id); if (it && newPhoto(it)) _fseen.observe(b);
+  });
+  const m = root.querySelector("[data-fmore]"); if (m) _fmore.observe(m);
+}
+function feedImg(id, u) { document.querySelectorAll(`.fcard[data-id="${CSS.escape(id)}"] .fimg img`).forEach(img => setImg(img, u)); }
+function refreshCard(it) {
+  document.querySelectorAll(`.fcard[data-id="${CSS.escape(it.id)}"] .fbody`).forEach(b => {
+    const t = b.querySelector("[data-ft]"), val = t ? t.value : "", foc = t && document.activeElement === t;
+    b.innerHTML = fbody(it);
+    const t2 = b.querySelector("[data-ft]"); if (t2 && val) { t2.value = val; if (foc) t2.focus({ preventScroll: true }); }
+  });
+}
+function mentionHits(T, M) {
+  const m = /@([^@\n]{0,20})$/.exec(T.value.slice(0, T.selectionStart));
+  const q = m ? m[1].toLowerCase() : null;
+  const hits = q === null ? [] : S.people.filter(p => p.a.toLowerCase().startsWith(q) || p.n.toLowerCase().includes(q)).slice(0, 8);
+  M.hidden = !hits.length; M.innerHTML = hits.map(p => `<button data-m="${esc(p.a)}">${esc(p.a)}</button>`).join("");
+}
+function putMention(T, M, name) {
+  const pos = T.selectionStart, before = T.value.slice(0, pos).replace(/@[^@\n]{0,20}$/, "@" + name + " ");
+  T.value = before + T.value.slice(pos); M.hidden = true; T.focus(); T.setSelectionRange(before.length, before.length);
+}
+function feedSend(card, it, btn) {
+  const T = card.querySelector("[data-ft]"), text = T.value.trim(); if (!text) return;
+  btn.disabled = true;
+  call("comment", { id: it.id, text, parent: "" }).then(r => {
+    if (!r.ok) throw new Error(r.error);
+    T.value = ""; markSeen(it.id); applyState(it, r);
+  }).catch(() => toast("Couldn't send. Try again")).finally(() => { btn.disabled = false; });
+}
 
 /* ---------- guests: Moments + Memories stay locked; events open to guests only ---------- */
 function renderGuest() {
@@ -730,7 +899,7 @@ function upright(url, it) {
 const VW = { i: 0, list: [], hd: null };            // hd = { id, blob, url }
 const fmtWhen = iso => iso ? new Date(iso).toLocaleString("en-SG", { timeZone: "Asia/Singapore", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" }) : "";
 function openViewer(i) {
-  VW.list = filtered(); VW.i = i; VW.mem = false;
+  VW.list = shown(); VW.i = i; VW.mem = false;
   $("viewer").hidden = false; document.body.style.overflow = "hidden";
   showItem();
 }
@@ -757,6 +926,7 @@ function showItem() {
 }
 function viewerBits(it) {
   const evl = it.ev && S.evLabels[it.ev];
+  $("vCap").hidden = !it.cap; $("vCap").innerHTML = it.cap ? withMentions(it.cap) : "";
   $("vTags").innerHTML = (evl ? `<button class="e" data-evf="${esc(it.ev)}">#${esc(evl.tag || evl.t)}</button>` : "") + it.people.map(n => `<span class="${isPerson(n) ? "" : "gone"}">${esc(alias(n))}</span>`).join("") + it.tags.map(t => `<span class="h">#${esc(t)}</span>`).join("")
     + (it.xt || []).map(t => `<span class="x">${esc(t)}</span>`).join("");   // an event page's own tags (e.g. "Xiamen2027 Team 3"): greyed, not tappable
   const mb = it.size ? ` · ${(it.size / 1048576).toFixed(it.size > 10485760 ? 0 : 1)} MB` : "";
@@ -1041,7 +1211,7 @@ function openEvent(id, opt) {
     if (b.dataset.share !== undefined) return shareEvent(e);
     if (b.dataset.evics !== undefined) return addToCalendar(e);
     if (b.dataset.evadd !== undefined) { UP.preset = id; return $("pick").click(); }
-    if (b.dataset.evph) { closeEvent(); S.filter = { k: "event", v: id }; showTab("moments"); render(); const i = filtered().findIndex(x => x.id === b.dataset.evph); return openViewer(Math.max(0, i)); }
+    if (b.dataset.evph) { closeEvent(); S.filter = { k: "event", v: id }; S.fk = null; showTab("moments"); render(); const i = shown().findIndex(x => x.id === b.dataset.evph); return openViewer(Math.max(0, i)); }
     if (b.dataset.evedit !== undefined) return openBuilder(e);
     if (b.dataset.evres !== undefined) return openResults(e);
     if (b.dataset.evcancel !== undefined || b.dataset.evundo !== undefined) {
@@ -1728,9 +1898,10 @@ function applyState(it, r) {
   it.r = r.r; it.c = r.c; S.comments[it.id] = r.comments || [];
   saveItems();
   if (!$("viewer").hidden && VW.list[VW.i] === it) viewerBits(it);
+  refreshCard(it);
 }
-function react(emoji) {
-  const it = VW.list[VW.i];
+const react = emoji => reactOn(VW.list[VW.i], emoji);
+function reactOn(it, emoji) {
   return call("react", { id: it.id, emoji }).then(r => { if (!r.ok) throw new Error(r.error); applyState(it, r); })
     .catch(e => toast(String(e.message) === "bad_emoji" ? "Please pick one emoji" : "Couldn't react. Try again"));
 }
@@ -1741,12 +1912,13 @@ function sheet(html) {
   shade.addEventListener("click", e => { if (e.target === shade || e.target.closest("[data-close]")) shade.remove(); });
   return shade;
 }
-function emojiSheet() {
+function emojiSheet(target) {
   const sh = sheet(`<h3>React</h3><div class="emojis">${QUICK.map(e => `<button data-e="${e}">${e}</button>`).join("")}</div>
     <label>Or type any emoji</label><div style="display:flex;gap:8px"><input id="emIn" maxlength="16" placeholder="Tap here, then pick from your emoji keyboard" autocomplete="off"><button class="btn rose" id="emGo">Add</button></div>
     <div class="btns"><button class="btn ghost" data-close>Close</button></div>`);
-  sh.addEventListener("click", e => { const b = e.target.closest("[data-e]"); if (b) { sh.remove(); react(b.dataset.e); } });
-  sh.querySelector("#emGo").onclick = () => { const v = sh.querySelector("#emIn").value.trim(); if (!v) return; sh.remove(); react(v); };
+  const it = target || VW.list[VW.i];
+  sh.addEventListener("click", e => { const b = e.target.closest("[data-e]"); if (b) { sh.remove(); reactOn(it, b.dataset.e); } });
+  sh.querySelector("#emGo").onclick = () => { const v = sh.querySelector("#emIn").value.trim(); if (!v) return; sh.remove(); reactOn(it, v); };
 }
 function whoSheet(it) {
   sheet(`<h3>Reactions</h3><div class="clist">${(it.r || []).map(x => `<div class="cm"><div class="t">${esc(x[0])} <b>${x[1]}</b></div><div class="h">${x[3].map(esc).join(", ")}</div></div>`).join("")}</div>
@@ -1790,19 +1962,13 @@ function commentsSheet(it) {
     else if (b.dataset.cdel) {
       if (!confirm("Delete this comment?")) return;
       call("uncomment", { cid: b.dataset.cdel }).then(r => { if (!r.ok) throw 0; applyState(it, r); draw(); }).catch(() => toast("Couldn't delete. Try again"));
-    } else if (b.dataset.m) {
-      const T = sh.querySelector("#cT"), pos = T.selectionStart, before = T.value.slice(0, pos).replace(/@[^@\n]{0,20}$/, "@" + b.dataset.m + " ");
-      T.value = before + T.value.slice(pos); sh.querySelector("#cM").hidden = true; T.focus(); T.setSelectionRange(before.length, before.length);
-    }
+    } else if (b.dataset.m) putMention(sh.querySelector("#cT"), sh.querySelector("#cM"), b.dataset.m);
   });
   if (!can) return;
   const T = sh.querySelector("#cT"), M = sh.querySelector("#cM"), SND = sh.querySelector("#cS");
   T.addEventListener("input", () => {
     T.style.height = "auto"; T.style.height = Math.min(120, T.scrollHeight) + "px";
-    const m = /@([^@\n]{0,20})$/.exec(T.value.slice(0, T.selectionStart));
-    const q = m ? m[1].toLowerCase() : null;
-    const hits = q === null ? [] : S.people.filter(p => p.a.toLowerCase().startsWith(q) || p.n.toLowerCase().includes(q)).slice(0, 8);
-    M.hidden = !hits.length; M.innerHTML = hits.map(p => `<button data-m="${esc(p.a)}">${esc(p.a)}</button>`).join("");
+    mentionHits(T, M);
   });
   SND.onclick = () => {
     const text = T.value.trim(); if (!text) return;
@@ -1815,9 +1981,12 @@ function commentsSheet(it) {
 }
 
 /* ---------- tag sheet (upload batch or one photo) ---------- */
-function tagSheet({ title, sub, people, tags, okLabel, skipLabel, event, events, files }) {
+function tagSheet({ title, sub, people, tags, okLabel, skipLabel, event, events, files, caption }) {
   return new Promise(done => {
     const sel = new Set(people || []), hs = [...(tags || [])];
+    // caption: one for the whole batch; any photo can have its own instead (caps[i] !== null)
+    const nf = (files || []).length, withCap = nf > 0 || caption !== undefined, caps = Array(nf).fill(null);
+    let cur = 0;
     // see what you're tagging: the chosen photos/videos (from this phone, nothing is uploaded yet)
     const urls = (files || []).map(f => ({ u: URL.createObjectURL(f), v: f.type.startsWith("video/") }));
     const media = (x, cls) => x.v ? `<video class="${cls}" src="${x.u}#t=0.1" muted playsinline preload="metadata"></video>` : `<img class="${cls}" src="${x.u}" alt="">`;
@@ -1825,13 +1994,23 @@ function tagSheet({ title, sub, people, tags, okLabel, skipLabel, event, events,
       : `<div class="tsbig" id="tsBig">${media(urls[0], "")}</div><div class="tsstrip">${urls.map((x, i) => `<button data-pv="${i}" class="${i ? "" : "on"}">${media(x, "")}${x.v ? `<span class="vb">▶</span>` : ""}</button>`).join("")}</div>`;
     const freeUrls = () => urls.forEach(x => URL.revokeObjectURL(x.u));
     const shade = document.createElement("div"); shade.className = "shade";
-    shade.innerHTML = `<div class="sheet" style="overflow-y:auto" role="dialog" aria-modal="true"><h3>${esc(title)}</h3><p class="sub">${esc(sub || "")}</p>${prev}
+    const capHtml = !withCap ? "" : `<label>Caption</label><div class="capbox"><textarea id="tsC" rows="2" maxlength="300" placeholder="${nf > 1 ? "Say something about these (optional)" : "Say something about it (optional)"}">${esc(caption || "")}</textarea>${nf > 1 ? `<div id="tsC1A"></div>` : ""}</div>`;
+    shade.innerHTML = `<div class="sheet" style="overflow-y:auto" role="dialog" aria-modal="true"><h3>${esc(title)}</h3><p class="sub">${esc(sub || "")}</p>${prev}${capHtml}
       <label>People</label><input id="tsQ" placeholder="Type a name to tag someone" autocomplete="off"><div id="tsG"></div><div class="plist" id="tsL" hidden style="flex:none;max-height:30vh"></div><div class="picked" id="tsP"></div>
       <label>Hashtags</label><input id="tsH" placeholder="#cedli #teamlunch" autocomplete="off" autocapitalize="none"><div class="sugs" id="tsSug"></div><div class="picked" id="tsHs"></div>
       ${events && events.length ? `<label>Event</label><select id="tsE"><option value="">No event</option>${events.map(e => `<option value="${esc(e.id)}"${e.id === event ? " selected" : ""}>${esc(e.title)} · ${(p => p.d + " " + MON[p.m])(sgParts(e.start))}</option>`).join("")}</select>` : ""}
       <div class="btns">${skipLabel ? `<button class="btn ghost" data-ts="skip">${esc(skipLabel)}</button>` : `<button class="btn ghost" data-ts="cancel">Cancel</button>`}<button class="btn rose" data-ts="ok">${esc(okLabel)}</button></div></div>`;
     document.body.appendChild(shade);
     const q = shade.querySelector("#tsQ"), L = shade.querySelector("#tsL"), P = shade.querySelector("#tsP"), H = shade.querySelector("#tsH"), HS = shade.querySelector("#tsHs");
+    const C1 = shade.querySelector("#tsC1A");
+    const keepCap1 = () => { const t = shade.querySelector("#tsC1"); if (t) caps[cur] = t.value; };
+    const drawCap = () => {
+      if (!C1) return;
+      C1.innerHTML = caps[cur] === null
+        ? `<p class="muted">This caption goes on all ${nf}. <button class="linkbtn" data-cap1>Own caption for this one</button></p>`
+        : `<label style="margin-top:8px">Caption for this one (${cur + 1} of ${nf})</label><textarea id="tsC1" rows="2" maxlength="300">${esc(caps[cur])}</textarea><p class="muted"><button class="linkbtn" data-cap0>Use the caption for all instead</button></p>`;
+      shade.querySelectorAll("[data-pv]").forEach((x, i) => { let d = x.querySelector(".cd"); if (caps[i] !== null && !d) x.insertAdjacentHTML("beforeend", `<span class="cd"></span>`); if (caps[i] === null && d) d.remove(); });
+    };
     const draw = () => {
       const s = q.value.trim().toLowerCase();
       L.hidden = !s;                                    // no full list: only matches while typing
@@ -1881,8 +2060,10 @@ function tagSheet({ title, sub, people, tags, okLabel, skipLabel, event, events,
         else { const t = b.dataset.sg.toLowerCase(); if (!hs.includes(t) && hs.length < 10) hs.push(t); }
         addTags(); H.focus(); return;
       }
+      if (b.dataset.cap1 !== undefined) { caps[cur] = shade.querySelector("#tsC").value; drawCap(); shade.querySelector("#tsC1").focus(); return; }
+      if (b.dataset.cap0 !== undefined) { caps[cur] = null; drawCap(); return; }
       if (b.dataset.pv !== undefined) {
-        const i = +b.dataset.pv; shade.querySelector("#tsBig").innerHTML = media(urls[i], "");
+        const i = +b.dataset.pv; keepCap1(); cur = i; drawCap(); shade.querySelector("#tsBig").innerHTML = media(urls[i], "");
         if (urls[i].v) shade.querySelector("#tsBig video").controls = true;
         shade.querySelectorAll("[data-pv]").forEach(x => x.classList.toggle("on", x === b)); return;
       }
@@ -1891,27 +2072,30 @@ function tagSheet({ title, sub, people, tags, okLabel, skipLabel, event, events,
       else if (b.dataset.tg !== undefined) { const ct = S.people.filter(p => p.g === "core team"); if (ct.every(p => sel.has(p.n))) ct.forEach(p => sel.delete(p.n)); else ct.forEach(p => sel.add(p.n)); draw(); }
       else if (b.dataset.rmh) { hs.splice(hs.indexOf(b.dataset.rmh), 1); draw(); }
       else if (b.dataset.ts) {
-        addTags(); shade.remove(); freeUrls();
+        addTags(); keepCap1(); shade.remove(); freeUrls();
         const evSel = shade.querySelector("#tsE"), ev = evSel ? evSel.value : (event || "");
-        done(b.dataset.ts === "cancel" ? null : b.dataset.ts === "skip" ? { people: [], tags: [], event: ev } : { people: [...sel], tags: hs, event: ev });
+        const ct = shade.querySelector("#tsC"), cap = { caption: ct ? ct.value.trim() : undefined, caps: caps.map(c => c === null ? null : c.trim()) };
+        done(b.dataset.ts === "cancel" ? null : b.dataset.ts === "skip" ? Object.assign({ people: [], tags: [], event: ev }, cap) : Object.assign({ people: [...sel], tags: hs, event: ev }, cap));
       }
     });
-    draw(); drawSug();
+    draw(); drawSug(); drawCap();
     shade.querySelector("#tsE") && shade.querySelector("#tsE").addEventListener("change", drawSug);
     shade.querySelectorAll(".tsbig video").forEach(v => v.controls = true);
   });
 }
-async function editTags(btn) {
-  const it = VW.list[VW.i];
+async function editTags(btn, item) {
+  const it = item || VW.list[VW.i];
   const evs = uploadableEvents(it.ev);
-  const r = await tagSheet({ title: "Tag this " + (it.video ? "video" : "photo"), sub: "Who's in it, and what's it about?", people: it.people, tags: it.tags, okLabel: "Save", event: it.ev || "", events: evs });
+  const r = await tagSheet({ title: "Edit this " + (it.video ? "video" : "photo"), sub: "Caption, who's in it, and what's it about.", people: it.people, tags: it.tags, okLabel: "Save", event: it.ev || "", events: evs, caption: it.cap || "" });
   if (!r) return;
   btn.disabled = true;
-  call("tag", Object.assign({ id: it.id, people: r.people, tags: r.tags }, evs.length ? { event: r.event } : {})).then(x => {
+  call("tag", Object.assign({ id: it.id, people: r.people, tags: r.tags, caption: r.caption || "" }, evs.length ? { event: r.event } : {})).then(x => {
     if (!x.ok) throw new Error(x.error);
     it.people = x.people; it.tags = x.tags; if (x.event !== undefined) { it.ev = x.event || undefined; if (x.event) S.evLabels[x.event] = S.evLabels[x.event] || evLabel(x.event); }
-    saveItems();
-    showItem(); render(); toast("Saved");
+    it.cap = x.caption !== undefined ? x.caption : (r.caption || "");
+    saveItems(); btn.disabled = false;
+    if (!$("viewer").hidden && VW.list[VW.i] === it) showItem();
+    render(); toast("Saved");
   }).catch(() => { btn.disabled = false; toast("Couldn't save. Try again"); });
 }
 
@@ -1954,9 +2138,9 @@ async function addUploads(files, preset) {
   if (!ok.length) return;
   const n = ok.length, vids = ok.filter(j => j.file.type.startsWith("video/")).length;
   const what = vids === n ? (n === 1 ? "this video" : `these ${n} videos`) : vids ? `these ${n} photos & videos` : (n === 1 ? "this photo" : `these ${n} photos`);
-  const t = await tagSheet({ title: `Who's in ${what}?`, sub: "Tag people and add hashtags, or skip. You can change it later.", okLabel: `Upload${n > 1 ? " " + n : ""}`, skipLabel: "Skip tags", files: ok.map(j => j.file), event: preset || "", events: uploadableEvents(preset) });
+  const t = await tagSheet({ title: `Who's in ${what}?`, sub: "Add a caption, tag people and add hashtags, or skip. You can change it later.", okLabel: `Upload${n > 1 ? " " + n : ""}`, skipLabel: "Skip tags", files: ok.map(j => j.file), event: preset || "", events: uploadableEvents(preset) });
   if (!t) return;
-  ok.forEach(j => { j.people = t.people; j.tags = t.tags; j.event = t.event || ""; upRow(j); UP.queue.push(j); });
+  ok.forEach((j, k) => { j.people = t.people; j.tags = t.tags; j.event = t.event || ""; j.caption = (t.caps && t.caps[k] !== null && t.caps[k] !== undefined ? t.caps[k] : t.caption) || ""; upRow(j); UP.queue.push(j); });
   runUploads();
 }
 function readB64(blob) {
@@ -2066,7 +2250,7 @@ async function uploadOne(job) {
     job.file = await stripGps(job.file);
     job.ready = true; job.prep = false; upRow(job);
   }
-  const meta = { name: job.name, mime: job.file.type, size: job.file.size, taken: job.taken || "", people: job.people || [], tags: job.tags || [], event: job.event || "" };
+  const meta = { name: job.name, mime: job.file.type, size: job.file.size, taken: job.taken || "", people: job.people || [], tags: job.tags || [], event: job.event || "", caption: job.caption || "" };
   // Fast way: Xverse opens a one-file upload link and the phone sends the file straight to Google Drive.
   // If Google won't accept it from the page, fall back to sending it through Xverse (slower).
   if (job.direct !== false) {
@@ -2162,6 +2346,19 @@ function peopleSheet() {
 document.addEventListener("click", e => {
   const b = e.target.closest("button, .tile"); if (!b) return;
   if (b.dataset.switch !== undefined) return switchAccount();
+  if (b.dataset.lay) return setLayout(b.dataset.lay);
+  if (b.dataset.fmore !== undefined) return feedMore();
+  const fc = b.closest(".fcard"), fit = fc && byId(fc.dataset.id);
+  if (fit) {
+    if (b.dataset.fi !== undefined) return openViewer(+b.dataset.fi);
+    if (b.dataset.fr) return reactOn(fit, b.dataset.fr);
+    if (b.dataset.fradd !== undefined) return emojiSheet(fit);
+    if (b.dataset.frwho !== undefined) return whoSheet(fit);
+    if (b.dataset.fc !== undefined) return commentsSheet(fit);
+    if (b.dataset.fedit !== undefined) return editTags(b, fit);
+    if (b.dataset.fs !== undefined) return feedSend(fc, fit, b);
+    if (b.dataset.m) return putMention(fc.querySelector("[data-ft]"), fc.querySelector(".mlist"), b.dataset.m);
+  }
   if (b.classList.contains("tile") && b.dataset.i !== undefined) return openViewer(+b.dataset.i);
   if (b.dataset.f) { S.filter = { k: b.dataset.f, v: b.dataset.v }; return render(); }
   if (b.dataset.people !== undefined) return peopleSheet();
@@ -2187,9 +2384,14 @@ document.addEventListener("click", e => {
   if (b.dataset.ordnew !== undefined) return openBuilder(null, "order");
   if (b.dataset.ev && b.classList.contains("evc")) return openEvent(b.dataset.ev);
   if (b.dataset.hk) { $("tagQ").value = ""; $("tagHits").hidden = true; S.filter = { k: b.dataset.hk, v: b.dataset.hv }; return render(); }
-  if (b.dataset.evf) { closeViewer(); closeEvent(); S.filter = { k: "event", v: b.dataset.evf }; showTab("moments"); return render(); }
+  if (b.dataset.evf) { closeViewer(); closeEvent(); S.filter = { k: "event", v: b.dataset.evf }; S.fk = null; showTab("moments"); window.scrollTo(0, 0); return render(); }
 });
 $("tagQ").addEventListener("input", tagSearch);
+$("grid").addEventListener("input", e => {
+  const T = e.target; if (!T.matches || !T.matches("[data-ft]")) return;
+  T.style.height = "auto"; T.style.height = Math.min(120, T.scrollHeight) + "px";
+  mentionHits(T, T.closest(".fbox").querySelector(".mlist"));
+});
 document.addEventListener("click", e => { if (!e.target.closest(".tsearch")) $("tagHits").hidden = true; });
 $("addBtn").onclick = () => $("pick").click();
 $("camBtn").onclick = () => $("cam").click();
@@ -2259,7 +2461,7 @@ const RESOLVE = new URLSearchParams(location.search).get("resolve");
 if (RESOLVE) resolvePage(RESOLVE); else openApp();
 
 // ---- update checker: open copies (Home Screen app / old tab) move to the latest published version ----
-const XV_BUILD = "096654defb";
+const XV_BUILD = "10b9c16823";
 const UPD = { last: 0, ready: "" };
 (() => { const q = new URLSearchParams(location.search); if (!q.has("xvv")) return; q.delete("xvv"); const s = q.toString();
   try { history.replaceState(history.state, "", location.pathname + (s ? "?" + s : "") + location.hash); } catch (e) {} })();
