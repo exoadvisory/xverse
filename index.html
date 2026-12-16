@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="xv-build" content="adb468ff07">
+<meta name="xv-build" content="21f6b65578">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#15161f">
 <meta name="apple-mobile-web-app-title" content="Xverse">
@@ -623,8 +623,9 @@ const isPerson = full => S.people.some(x => x.n === full);
 // Moments shows one year (this year unless picked from Memories); tags, people, events and "new" look across every year
 const SG_Y = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 4);
 const yearOfIt = x => new Date(ms(x.taken || x.at) + 8 * 3600e3).toISOString().slice(0, 4);
+const moments = () => (S.items || []).filter(x => !x.wall);   // wall photos live only on the Wall of Appreciation
 function filtered() {
-  const f = S.filter, all = S.items || [], yr = S.yr || SG_Y();
+  const f = S.filter, all = moments(), yr = S.yr || SG_Y();
   const it = ["all", "me", "mine"].includes(f.k) ? all.filter(x => yearOfIt(x) === yr) : all;
   if (f.k === "new") return it.filter(isNew);
   if (f.k === "me") return it.filter(x => S.me && x.people.includes(S.me.name));
@@ -645,7 +646,7 @@ function render() {
   // filter chips: All · Photos of me · My uploads · People · top hashtags
   // only recent tags as chips (used in the last 30 days); older ones are found with the search box
   const cutoff = Date.now() - 30 * 864e5, tagCount = {};
-  (S.items || []).forEach(x => { if (ms(x.at) >= cutoff) x.tags.forEach(t => tagCount[t] = (tagCount[t] || 0) + 1); });
+  moments().forEach(x => { if (ms(x.at) >= cutoff) x.tags.forEach(t => tagCount[t] = (tagCount[t] || 0) + 1); });
   const tops = Object.keys(tagCount).sort((a, b) => tagCount[b] - tagCount[a] || a.localeCompare(b)).slice(0, 12);
   const evHas = {};
   (S.items || []).forEach(x => { if (x.ev) evHas[x.ev] = (evHas[x.ev] || 0) + 1; });
@@ -653,7 +654,7 @@ function render() {
   const f = S.filter, on = (k, v) => f.k === k && (v === undefined || f.v === v) ? " on" : "";
   let chips = S.yr && S.yr !== SG_Y() ? `<button class="chip on" data-yrx>${esc(S.yr)} photos ×</button>` : "";
   chips += `<button class="chip${on("all")}" data-f="all">All</button>`;
-  const nNew = (S.items || []).filter(isNew).length;
+  const nNew = moments().filter(isNew).length;
   if (nNew || f.k === "new") chips += `<button class="chip${on("new")}" data-f="new">New for you${nNew ? " · " + nNew : ""}</button>`;
   if (me.role === "member") chips += `<button class="chip${on("me")}" data-f="me">Photos of me</button>`;
   if (me.canUpload) chips += `<button class="chip${on("mine")}" data-f="mine">My uploads</button>`;
@@ -669,7 +670,7 @@ function render() {
   const v = list.filter(x => x.video).length, p = list.length - v;
   const part = (n, w) => n ? `${n} ${w}${n === 1 ? "" : "s"}` : "";
   $("count").textContent = [part(p, "photo"), part(v, "video")].filter(Boolean).join(" · ");
-  const older = (S.items || []).some(x => yearOfIt(x) < (S.yr || SG_Y()));
+  const older = moments().some(x => yearOfIt(x) < (S.yr || SG_Y()));
   $("foot").innerHTML = (older && ["all", "me", "mine"].includes(f.k) && !S.yr ? `Earlier years are in <button class="linkbtn" data-tab="memories">Memories</button><br>` : "") + `Signed in as ${esc(me.alias || "")} (${esc(me.email || "")}) · <button class="linkbtn" data-switch>Switch account</button>`;
   const empty = $("empty");
   $("album").hidden = false;
@@ -695,18 +696,12 @@ function render() {
 function setImg(img, url) { img.onload = () => img.classList.add("ld"); img.src = url; }
 
 /* ---------- Wall of Appreciation (top of Memories) ----------
- * Photos in events marked "Show on Wall of Appreciation" (evLabels[ev].w), by the event's year.
+ * Its own place: photos posted straight to the wall (it.wall), kept for good, never shown in Moments or event albums.
  * Each photo is a card: photo, poster, caption, reactions; comments fold under "View comments". */
 const WALL_STEP = 10;
-const evYear = id => { const l = S.evLabels[id]; return l && l.at ? sgDateStr(l.at).slice(0, 4) : ""; };
-const wallItems = y => (S.items || []).filter(it => it.ev && S.evLabels[it.ev] && S.evLabels[it.ev].w && evYear(it.ev) === y);
-// the year's appreciation event this person can add to (the latest one)
-const wallEvent = y => (S.events || []).filter(e => e.wall && e.album && e.canUpload && e.status !== "cancelled" && sgDateStr(e.start).slice(0, 4) === y)
-  .sort((a, b) => String(b.start).localeCompare(String(a.start)))[0] || null;
-function wallAdd(y) {
-  const e = wallEvent(y); if (!e) return;
-  UP.preset = e.id; UP.wall = true; $("pick").click();
-}
+const wallItems = () => (S.items || []).filter(it => it.wall);
+const canWall = () => !!(S.me && S.me.canUpload);
+function wallAdd() { if (!canWall()) return; UP.preset = ""; UP.wall = true; $("pick").click(); }
 function feedRatio(it) {
   let w = it.pw || 1, h = it.ph || 1; if ((it.rot || 0) % 2) [w, h] = [h, w];
   return Math.min(1.91, Math.max(0.8, w / h)).toFixed(4);
@@ -742,26 +737,26 @@ function wallMore(G) {
 }
 function wallFill(G, list, n) { G.innerHTML = ""; G._list = list; G._n = 0; wallCards(G, 0, Math.min(list.length, n)); }
 // The full wall: unseen photos first, then the rest shuffled (fresh order each time it's opened)
-function openWall(y) {
-  const all = wallItems(y), fresh = all.filter(newPhoto), rest = all.filter(x => !newPhoto(x));
+function openWall() {
+  const all = wallItems(), fresh = all.filter(newPhoto), rest = all.filter(x => !newPhoto(x));
   for (let i = rest.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]]; }
-  S.wall = { y, order: fresh.concat(rest).map(x => x.id) };
+  S.wall = { order: fresh.concat(rest).map(x => x.id) };
   drawWall();
 }
 function drawWall() {
-  const y = S.wall.y, pos = {}; S.wall.order.forEach((id, i) => pos[id] = i);
-  const list = wallItems(y).sort((a, b) => (a.id in pos ? pos[a.id] : -1) - (b.id in pos ? pos[b.id] : -1));   // just added: on top
-  const ev = wallEvent(y), P = $("evPage"), keep = P.hidden ? 0 : P.scrollTop;
+  const pos = {}; S.wall.order.forEach((id, i) => pos[id] = i);
+  const list = wallItems().sort((a, b) => (a.id in pos ? pos[a.id] : -1) - (b.id in pos ? pos[b.id] : -1));   // just added: on top
+  const add = canWall(), P = $("evPage"), keep = P.hidden ? 0 : P.scrollTop;
   P.innerHTML = `<div class="evcover wallc"><button class="evback" data-wback aria-label="Back"><svg class="m" viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg></button>
-    <h2>Wall of Appreciation</h2><p>${y} · ${list.length} ${list.length === 1 ? "thank-you" : "thank-yous"}</p></div>
+    <h2>Wall of Appreciation</h2><p>${list.length} ${list.length === 1 ? "thank-you" : "thank-yous"}</p></div>
     <div class="evbody"><div class="feed" id="wallG"></div>${list.length ? "" : `<div class="card"><p>No thank-yous yet. Be the first!</p></div>`}</div>
-    ${ev ? `<div class="evbar"><button class="btn rose" data-wadd>Add a thank-you photo</button></div>` : ""}`;
+    ${add ? `<div class="evbar"><button class="btn rose" data-wadd>Add a thank-you photo</button></div>` : ""}`;
   P.hidden = false; document.body.style.overflow = "hidden";
   wallFill($("wallG"), list, Math.max(WALL_STEP, S.wall.n || 0));
   P.scrollTop = keep;
   P.onclick = e => { const b = e.target.closest("button"); if (!b) return;
     if (b.dataset.wback !== undefined) { S.wall = null; return closeEvent(); }
-    if (b.dataset.wadd !== undefined) return wallAdd(y); };
+    if (b.dataset.wadd !== undefined) return wallAdd(); };
 }
 // after new data arrives (e.g. an upload finished): redraw what's on screen
 function wallRefresh() {
@@ -1299,7 +1294,6 @@ function openBuilder(e, kindNew) {
         ${order ? "" : `<div class="card" style="text-align:left"><b>4 · Album</b>
           <div class="swr"><span>Event album</span><button class="sw${f.album ? " on" : ""}" data-bsw="album"></button></div>
           ${f.album ? `<p style="margin:0">${f.see === "invitees" ? "The invitees and the core team can add photos." : f.see === "groups" ? (f.act === "rsvp" ? "Everyone in those groups can add photos." : "Everyone in those groups can add photos.") : "Only the core team can add photos."} Everyone can view them.</p>` : ""}
-          ${f.album ? `<div class="swr" style="margin-top:8px"><span>Show on Wall of Appreciation<br><small class="muted">Its photos appear at the top of Memories, with captions</small></span><button class="sw${f.wall ? " on" : ""}" data-bsw="wall"></button></div>` : ""}
           <label>Tag (must include the year)</label><input id="bTag" value="${esc(f.tag)}" placeholder="e.g. NovAnniversaryLunch2026" autocapitalize="none"></div>
         <div class="card" style="text-align:left"><div class="swr"><span>Show in EXO Calendar of Events</span>${!isNew && e.cal ? `<span class="muted" style="font-size:13px">Linked</span>` : `<button class="sw${calOn ? " on" : ""}" data-bsw="cal"></button>`}</div></div>`}
         ${err ? `<div class="card ferr" style="text-align:left">${esc(err)}</div>` : ""}
@@ -1390,7 +1384,7 @@ function openBuilder(e, kindNew) {
       if (!order && !f.allDay && t2 && new Date(end) <= new Date(start)) return draw("The end is before the start. For an overnight event, change the End date.");
       b.disabled = true; b.innerHTML = LOADING;
       call("eventsave", { event: { id: e ? e.id : "", kind: order ? "order" : "event", act: order ? "order" : f.act, title: f.title, start, end, allDay: !order && f.allDay, venue: order ? "" : f.venue, note: f.note,
-        see: f.see, groups: f.groups, people: f.people, rule: f.rule || null, coreAll: rsvp ? f.coreAll === true : false, album: !order && f.album, wall: !order && f.album && !!f.wall, tag: order ? "" : f.tag, cal: !order && calOn,
+        see: f.see, groups: f.groups, people: f.people, rule: f.rule || null, coreAll: rsvp ? f.coreAll === true : false, album: !order && f.album, tag: order ? "" : f.tag, cal: !order && calOn,
         deadline, form: rsvp ? f.form : [], max: f.max || 0, pay: rsvp ? f.pay : { on: false }, finexisClose: order && finD ? `${finD}T23:59:00+08:00` : "", tabName } })
         .then(r => {
           if (!r.ok) { return draw({ tag_year: "The tag needs the year.", tag_taken: "That tag is already used by another event. Please change it.", tag_missing: "Please add a tag for the album.", title: "Please add a title.", date: "Please pick a date.",
@@ -1399,7 +1393,7 @@ function openBuilder(e, kindNew) {
           const merged = Object.assign({}, i >= 0 ? S.events[i] : {}, r.event, { photos: i >= 0 ? S.events[i].photos : 0 });
           if (i >= 0) S.events[i] = merged; else S.events.push(merged);
           S.events.sort((a, c) => String(a.start).localeCompare(String(c.start)));
-          if (r.event.tag) S.evLabels[r.event.id] = { t: r.event.title, tag: r.event.tag, at: r.event.start, w: r.event.wall ? 1 : 0 };
+          if (r.event.tag) S.evLabels[r.event.id] = { t: r.event.title, tag: r.event.tag, at: r.event.start };
           saveItems(); renderEvents(); openEvent(r.event.id); toast("Saved");
         }).catch(() => draw("Couldn't reach Xverse. Try again."));
     }
@@ -1774,10 +1768,10 @@ function fillTiles(root) {
 }
 function drawMemories(r) {
   const V = $("memV"), y = r.year, a = r.admin, c = r.card, nx = String(+y + 1);
-  let h = `<div class="years">${r.years.map(x => `<button class="chip${x === y ? " on" : ""}" data-my="${x}">${x}</button>`).join("")}</div>`;
-  const wl = wallItems(y), wev = wallEvent(y);
-  if (wl.length || wev) h += `<div class="wallsec"><div class="wallhd"><div><b>Wall of Appreciation</b><span>${wl.length ? `${wl.length} ${wl.length === 1 ? "thank-you" : "thank-yous"} in ${y}` : "Say thank you with a photo"}</span></div>${wl.length ? `<button class="linkbtn" data-wall>See all ›</button>` : ""}</div>
-    <div class="feed" id="wallP"></div>${wev ? `<button class="btn rose wallbtn" data-wadd>Add a thank-you photo</button>` : ""}</div>`;
+  const wl = wallItems().sort((a, b) => String(b.at).localeCompare(String(a.at))), wadd = canWall();
+  let h = wl.length || wadd ? `<div class="wallsec"><div class="wallhd"><div><b>Wall of Appreciation</b><span>${wl.length ? `${wl.length} ${wl.length === 1 ? "thank-you" : "thank-yous"}` : "Say thank you to someone with a photo"}</span></div>${wl.length > 3 ? `<button class="linkbtn" data-wall>See all ›</button>` : ""}</div>
+    <div class="feed" id="wallP"></div>${wadd ? `<button class="btn rose wallbtn" data-wadd>Add a thank-you photo</button>` : ""}</div>` : "";
+  h += `<div class="years">${r.years.map(x => `<button class="chip${x === y ? " on" : ""}" data-my="${x}">${x}</button>`).join("")}</div>`;
   const cardTxt = { later: `Opens on 1 Jan ${nx}`, soon: "Coming soon", ready: "Open your card", preview: "Preview (not released yet)", nocard: "No card for this account", "preview-none": "Built · no card for this account" }[c.state];
   if (cardTxt) h += `<button class="memyc${["ready", "preview"].includes(c.state) ? "" : " off"}" data-mcard><b>EXO Memory ${y}</b><span>Your year with EXO, on one card</span><em>${cardTxt}</em></button>`;
   if (a) {
@@ -1802,8 +1796,8 @@ function drawMemories(r) {
     if (ev.target.closest(".fcard")) return;                   // card buttons: handled by the page-wide click handler
     const b = ev.target.closest("button,[data-mhl]"); if (!b) return;
     if (b.dataset.my) { S.memYear = b.dataset.my; return openMemories(); }
-    if (b.dataset.wall !== undefined) return openWall(y);
-    if (b.dataset.wadd !== undefined) return wallAdd(y);
+    if (b.dataset.wall !== undefined) return openWall();
+    if (b.dataset.wadd !== undefined) return wallAdd();
     if (b.dataset.myall !== undefined) { S.yr = y; S.filter = { k: "all" }; showTab("moments"); return render(); }
     if (b.dataset.mv && b.closest(".memhl")) { ev.stopPropagation(); const hl = r.highlights.find(x => "hl:" + x.ym === b.dataset.ml); return memView(hl.top, b.dataset.mv); }
     if (b.dataset.mhl) return openHighlight(r.highlights.find(x => x.ym === b.dataset.mhl));
@@ -2100,7 +2094,7 @@ function tagSheet({ title, sub, people, tags, okLabel, skipLabel, event, events,
 }
 async function editTags(btn, item) {
   const it = item || VW.list[VW.i];
-  const evs = uploadableEvents(it.ev);
+  const evs = it.wall ? [] : uploadableEvents(it.ev);
   const r = await tagSheet({ title: "Edit this " + (it.video ? "video" : "photo"), sub: "Caption, who's in it, and what's it about.", people: it.people, tags: it.tags, okLabel: "Save", event: it.ev || "", events: evs, caption: it.cap || "" });
   if (!r) return;
   btn.disabled = true;
@@ -2153,9 +2147,9 @@ async function addUploads(files, preset, wall) {
   if (!ok.length) return;
   const n = ok.length, vids = ok.filter(j => j.file.type.startsWith("video/")).length;
   const what = vids === n ? (n === 1 ? "this video" : `these ${n} videos`) : vids ? `these ${n} photos & videos` : (n === 1 ? "this photo" : `these ${n} photos`);
-  const t = await tagSheet({ title: wall ? "Add to the Wall of Appreciation" : `Who's in ${what}?`, sub: wall ? "Write your thank-you as the caption, and tag the person you're thanking." : "Add a caption, tag people and add hashtags, or skip. You can change it later.", okLabel: `Upload${n > 1 ? " " + n : ""}`, skipLabel: "Skip tags", files: ok.map(j => j.file), event: preset || "", events: uploadableEvents(preset) });
+  const t = await tagSheet({ title: wall ? "Add to the Wall of Appreciation" : `Who's in ${what}?`, sub: wall ? "Write your thank-you as the caption, and tag the person you're thanking." : "Add a caption, tag people and add hashtags, or skip. You can change it later.", okLabel: `Upload${n > 1 ? " " + n : ""}`, skipLabel: "Skip tags", files: ok.map(j => j.file), event: preset || "", events: wall ? [] : uploadableEvents(preset) });
   if (!t) return;
-  ok.forEach((j, k) => { j.people = t.people; j.tags = t.tags; j.event = t.event || ""; j.caption = (t.caps && t.caps[k] !== null && t.caps[k] !== undefined ? t.caps[k] : t.caption) || ""; upRow(j); UP.queue.push(j); });
+  ok.forEach((j, k) => { j.wall = !!wall; j.people = t.people; j.tags = t.tags; j.event = wall ? "" : t.event || ""; j.caption = (t.caps && t.caps[k] !== null && t.caps[k] !== undefined ? t.caps[k] : t.caption) || ""; upRow(j); UP.queue.push(j); });
   runUploads();
 }
 function readB64(blob) {
@@ -2265,7 +2259,7 @@ async function uploadOne(job) {
     job.file = await stripGps(job.file);
     job.ready = true; job.prep = false; upRow(job);
   }
-  const meta = { name: job.name, mime: job.file.type, size: job.file.size, taken: job.taken || "", people: job.people || [], tags: job.tags || [], event: job.event || "", caption: job.caption || "" };
+  const meta = { name: job.name, mime: job.file.type, size: job.file.size, taken: job.taken || "", people: job.people || [], tags: job.tags || [], event: job.event || "", caption: job.caption || "", wall: !!job.wall };
   // Fast way: Xverse opens a one-file upload link and the phone sends the file straight to Google Drive.
   // If Google won't accept it from the page, fall back to sending it through Xverse (slower).
   if (job.direct !== false) {
@@ -2476,7 +2470,7 @@ const RESOLVE = new URLSearchParams(location.search).get("resolve");
 if (RESOLVE) resolvePage(RESOLVE); else openApp();
 
 // ---- update checker: open copies (Home Screen app / old tab) move to the latest published version ----
-const XV_BUILD = "adb468ff07";
+const XV_BUILD = "21f6b65578";
 const UPD = { last: 0, ready: "" };
 (() => { const q = new URLSearchParams(location.search); if (!q.has("xvv")) return; q.delete("xvv"); const s = q.toString();
   try { history.replaceState(history.state, "", location.pathname + (s ? "?" + s : "") + location.hash); } catch (e) {} })();
