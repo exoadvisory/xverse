@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="xv-build" content="21f6b65578">
+<meta name="xv-build" content="a5fd1b6e21">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#15161f">
 <meta name="apple-mobile-web-app-title" content="Xverse">
@@ -155,6 +155,21 @@ nav.tabs .soonlbl{font-size:8px;letter-spacing:.5px;text-transform:uppercase;pos
 .sheet label{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.4px;text-transform:uppercase;margin:10px 0 6px;display:block}
 .sheet input,.sheet select{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
 .sheet select,.fm select{-webkit-appearance:none;appearance:none;min-height:46px;padding-right:36px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%232f3240' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 14px center}
+.fh .fdel{margin-left:6px;color:var(--bad)}
+.fh .fmore + .fdel{margin-left:2px}
+.pebtns{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 4px}
+.pebtns .chip[disabled]{opacity:.5}
+.crop{position:fixed;inset:0;z-index:80;background:rgba(10,12,20,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;touch-action:none}
+.crop .stage{position:relative;max-width:100%;user-select:none;-webkit-user-select:none}
+.crop canvas{display:block;max-width:calc(100vw - 32px);max-height:calc(100vh - 150px)}
+.crop .box{position:absolute;border:2px solid #fff;box-shadow:0 0 0 9999px rgba(0,0,0,.55);cursor:move}
+.crop .box i{position:absolute;width:26px;height:26px;border:3px solid #fff;background:transparent}
+.crop .box i[data-c=nw]{left:-4px;top:-4px;border-right:0;border-bottom:0}
+.crop .box i[data-c=ne]{right:-4px;top:-4px;border-left:0;border-bottom:0}
+.crop .box i[data-c=sw]{left:-4px;bottom:-4px;border-right:0;border-top:0}
+.crop .box i[data-c=se]{right:-4px;bottom:-4px;border-left:0;border-top:0}
+.crop .cbar{display:flex;gap:10px;margin-top:16px}
+.crop p{color:#cfd3e0;font-size:13px;margin:0 0 10px}
 .tsbig{margin:4px 0 6px;border-radius:12px;overflow:hidden;background:#1f2230;display:flex;justify-content:center}
 .tsbig img,.tsbig video{display:block;max-width:100%;max-height:30vh;object-fit:contain}
 .tsstrip{display:flex;gap:6px;overflow-x:auto;padding:2px 0 6px;-webkit-overflow-scrolling:touch}
@@ -486,7 +501,9 @@ function openApp() {
       if (r.error === "no_access") return notListed(r.email);
       throw new Error(r.error);
     }
+    const was = {}; (S.items || []).forEach(x => was[x.id] = x);
     S.me = r.me; S.people = r.people || []; S.items = r.items || []; S.comments = r.comments || {};
+    S.items.forEach(x => { const o = was[x.id]; if (o && ((o.rot || 0) !== (x.rot || 0) || o.size !== x.size)) dropThumb(x.id); });
     S.events = r.events || []; S.evLabels = r.evLabels || {};
     saveItems();
     render();
@@ -720,7 +737,7 @@ function fbody(it) {
       : (it.c || can ? `<button class="fall" data-fc>💬 ${it.c ? `View comments (${it.c})` : "Add a comment"}</button>` : ""));
 }
 function fcard(it, i) {
-  return `<article class="fcard" data-id="${esc(it.id)}"><div class="fh"><b>${esc(it.by)}</b><span>${esc(fmtShort(it.taken || it.at))}</span>${newPhoto(it) ? `<span class="fdot" title="New"></span>` : ""}${it.canEdit ? `<button class="fmore" data-fedit>Edit</button>` : ""}</div>
+  return `<article class="fcard" data-id="${esc(it.id)}"><div class="fh"><b>${esc(it.by)}</b><span>${esc(fmtShort(it.taken || it.at))}</span>${newPhoto(it) ? `<span class="fdot" title="New"></span>` : ""}${it.canEdit ? `<button class="fmore" data-fedit>Edit</button>` : ""}${(it.canDel !== undefined ? it.canDel : it.canEdit) ? `<button class="fmore fdel" data-fdel>Delete</button>` : ""}</div>
     <button class="fimg" data-fi="${i}" data-id="${esc(it.id)}" style="aspect-ratio:${feedRatio(it)}" aria-label="Open ${it.video ? "video" : "photo"} by ${esc(it.by)}"><img alt="">${it.video ? `<span class="vb">${ICON.play}</span>` : ""}</button>
     <div class="fbody">${fbody(it)}</div></article>`;
 }
@@ -839,7 +856,8 @@ function talkSheet() {
 }
 /* ---------- small images (cached on this phone) ---------- */
 const TH = {};
-const tKey = (id, size) => `./__xv/${encodeURIComponent(id)}-${size}`;
+const tKey = (id, size) => { const it = byId(id); return `./__xv/${encodeURIComponent(id)}-${size}${it && it.wall ? `-r${it.rot || 0}-${it.size || 0}` : ""}`; };
+function dropThumb(id) { Object.keys(TH).forEach(k => { if (k.startsWith(id + "|")) delete TH[k]; }); }
 function thumbGet(id, size) {
   if (!window.caches) return Promise.resolve(null);
   return caches.open("xv-thumbs").then(c => c.match(tKey(id, size))).then(r => r ? r.blob().then(b => URL.createObjectURL(b)) : null).catch(() => null);
@@ -880,20 +898,87 @@ function getThumbs(ids, size) {
   }).catch(() => {});
 }
 // Drive's small copies can lose a phone photo's "turn this way" tag; turn them upright on a canvas.
+// rot: 0-3 = quarter turns clockwise; 4-7 = the same turns, then mirrored (front-camera selfies)
 function upright(url, it) {
-  const turns = it ? (it.rot || 0) % 4 : 0;
-  if (!turns || !it.pw || !it.ph) return Promise.resolve(url);
+  const rot = it ? +it.rot || 0 : 0;
+  if (!rot || !it.pw || !it.ph) return Promise.resolve(url);
   return new Promise(ok => {
     const im = new Image();
     im.onload = () => {
       const w = im.naturalWidth, h = im.naturalHeight, stored = (w >= h) === (it.pw >= it.ph);
       if (!stored) return ok(url);
-      const c = document.createElement("canvas"), odd = turns % 2 === 1;
-      c.width = odd ? h : w; c.height = odd ? w : h;
-      const g = c.getContext("2d"); g.translate(c.width / 2, c.height / 2); g.rotate(turns * Math.PI / 2); g.drawImage(im, -w / 2, -h / 2);
-      ok(c.toDataURL("image/jpeg", 0.92));
+      ok(turnedCanvas(im, w, h, rot, 0, 1).toDataURL("image/jpeg", 0.92));
     };
     im.onerror = () => ok(url); im.src = url;
+  });
+}
+// Draw an image turned: first its stored turn (rot), then `taps` extra quarter turns clockwise, at scale k.
+function turnedCanvas(im, w, h, rot, taps, k) {
+  const t = rot % 4, mir = rot >= 4, odd = (t + taps) % 2 === 1, c = document.createElement("canvas");
+  const W = Math.max(1, Math.round(w * k)), H = Math.max(1, Math.round(h * k));
+  c.width = odd ? H : W; c.height = odd ? W : H;
+  const g = c.getContext("2d");
+  g.translate(c.width / 2, c.height / 2); g.rotate(taps * Math.PI / 2); if (mir) g.scale(-1, 1); g.rotate(t * Math.PI / 2);
+  g.drawImage(im, -W / 2, -H / 2, W, H);
+  return c;
+}
+// After `taps` clockwise quarter turns of what's shown, the stored turn becomes:
+const addTurns = (rot, taps) => rot >= 4 ? 4 + (((rot % 4) - taps) % 4 + 4) % 4 : ((rot % 4) + taps) % 4;
+// EXIF orientation (1-8) → turn, as the backend stores it
+const ORIENT_TURN = { 1: 0, 2: 4, 3: 2, 4: 6, 5: 5, 6: 1, 7: 7, 8: 3 };
+// The picture exactly as shown in Xverse, from the file's own pixels (its EXIF turn note switched off first), long side ≤ max.
+async function shownCanvas(blob, rot, taps, max) {
+  let b = blob;
+  if (/jpe?g/i.test(blob.type)) {                                // switch off the turn note so every browser draws the raw pixels
+    const n0 = Math.min(blob.size, 256 * 1024), buf = new Uint8Array(await blob.slice(0, n0).arrayBuffer());
+    const v = new DataView(buf.buffer), x = exifAt(v);
+    if (x && x.ifd0[0x0112]) { v.setUint16(x.t + x.ifd0[0x0112] + 8, 1, x.le); b = new Blob([buf, blob.slice(n0)], { type: blob.type }); }
+  }
+  const url = URL.createObjectURL(b);
+  try {
+    const im = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error("decode")); i.src = url; });
+    const w = im.naturalWidth, h = im.naturalHeight;
+    return turnedCanvas(im, w, h, rot, taps, Math.min(1, max / Math.max(w, h)));
+  } finally { URL.revokeObjectURL(url); }
+}
+const canvasJpeg = c => new Promise(ok => c.toBlob(ok, "image/jpeg", 0.92));
+// Crop: drag the box or its corners. Resolves to a JPEG blob, or null.
+function cropSheet(src) {
+  return new Promise(done => {
+    const sh = document.createElement("div"); sh.className = "crop";
+    sh.innerHTML = `<p>Drag the box or its corners</p><div class="stage"><div class="box"><i data-c="nw"></i><i data-c="ne"></i><i data-c="sw"></i><i data-c="se"></i></div></div>
+      <div class="cbar"><button class="btn ghost" data-cr="cancel" style="background:#fff">Cancel</button><button class="btn ghost" data-cr="reset" style="background:#fff">Reset</button><button class="btn rose" data-cr="ok">Done</button></div>`;
+    const st = sh.querySelector(".stage"), box = sh.querySelector(".box");
+    st.insertBefore(src, box); document.body.appendChild(sh);
+    let W = 0, H = 0, r = null;
+    const put = () => { box.style.left = r.x + "px"; box.style.top = r.y + "px"; box.style.width = r.w + "px"; box.style.height = r.h + "px"; };
+    const reset = () => { W = src.clientWidth; H = src.clientHeight; r = { x: 0, y: 0, w: W, h: H }; put(); };
+    requestAnimationFrame(reset);
+    const MIN = 40; let drag = null;
+    box.addEventListener("pointerdown", e => { e.preventDefault(); box.setPointerCapture(e.pointerId); drag = { c: e.target.dataset.c || "", x: e.clientX, y: e.clientY, r: Object.assign({}, r) }; });
+    box.addEventListener("pointermove", e => {
+      if (!drag) return;
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y, o = drag.r, c = drag.c;
+      if (!c) { r.x = Math.min(Math.max(0, o.x + dx), W - o.w); r.y = Math.min(Math.max(0, o.y + dy), H - o.h); }
+      else {
+        let x1 = o.x, y1 = o.y, x2 = o.x + o.w, y2 = o.y + o.h;
+        if (c.includes("w")) x1 = Math.min(Math.max(0, o.x + dx), x2 - MIN); else x2 = Math.max(Math.min(W, x2 + dx), x1 + MIN);
+        if (c.includes("n")) y1 = Math.min(Math.max(0, o.y + dy), y2 - MIN); else y2 = Math.max(Math.min(H, y2 + dy), y1 + MIN);
+        r = { x: x1, y: y1, w: x2 - x1, h: y2 - y1 };
+      }
+      put();
+    });
+    const end = () => { drag = null; };
+    box.addEventListener("pointerup", end); box.addEventListener("pointercancel", end);
+    sh.addEventListener("click", async e => {
+      const b = e.target.closest("[data-cr]"); if (!b) return;
+      if (b.dataset.cr === "reset") return reset();
+      if (b.dataset.cr === "cancel") { sh.remove(); return done(null); }
+      const k = src.width / W, c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(r.w * k)); c.height = Math.max(1, Math.round(r.h * k));
+      c.getContext("2d").drawImage(src, Math.round(r.x * k), Math.round(r.y * k), c.width, c.height, 0, 0, c.width, c.height);
+      b.disabled = true; const out = await canvasJpeg(c); sh.remove(); done(out);
+    });
   });
 }
 
@@ -936,7 +1021,8 @@ function viewerBits(it) {
     + `<button class="vbtn" data-dl>${ICON.dl}<span>Save HD${mb}</span></button>`
     + (S.me && S.me.canSocial || it.c ? `<button class="vbtn" data-comments aria-label="Comments">${ICON.chat}<span>${it.c ? it.c : "Comment"}</span></button>` : "")
     + (VW.mem && S.me && S.me.core ? `<button class="vbtn" data-memhide aria-label="Remove from Memories">${ICON.del}<span>Off cards</span></button>` : "")
-    + (it.canEdit ? `<button class="vbtn" data-tagedit aria-label="Tag people">${ICON.tag}<span>Tag</span></button><button class="vbtn del" data-del aria-label="Delete">${ICON.del}</button>` : "");
+    + (it.canEdit ? `<button class="vbtn" data-tagedit aria-label="Tag people">${ICON.tag}<span>${it.wall ? "Edit" : "Tag"}</span></button>` : "")
+    + ((it.canDel !== undefined ? it.canDel : it.canEdit) ? `<button class="vbtn del" data-del aria-label="Delete">${ICON.del}</button>` : "");
   socRender(it);
   $("vPrev").style.visibility = VW.i > 0 ? "" : "hidden";
   $("vNext").style.visibility = VW.i < VW.list.length - 1 ? "" : "hidden";
@@ -1011,14 +1097,14 @@ function saveHd(btn) {
     const a = document.createElement("a"); a.href = h.url; a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
   }).catch(() => { btn.disabled = false; busyBtn(btn, "Save HD"); toast("Couldn't load the original. Try again"); });
 }
-function deleteItem(btn) {
-  const it = VW.list[VW.i];
+function deleteItem(btn, item) {
+  const it = item || VW.list[VW.i];
   if (!confirm(`Delete this ${it.video ? "video" : "photo"} from Xverse for everyone?`)) return;
   btn.disabled = true;
   call("delete", { id: it.id }).then(r => {
     if (!r.ok) throw new Error(r.error);
     S.items = S.items.filter(x => x.id !== it.id);
-    saveItems(); closeViewer(); render(); wallRefresh(); toast("Deleted");
+    saveItems(); dropThumb(it.id); closeViewer(); render(); wallRefresh(); toast("Deleted");
   }).catch(() => { btn.disabled = false; toast("Couldn't delete. Try again"); });
 }
 
@@ -1990,8 +2076,10 @@ function commentsSheet(it) {
 }
 
 /* ---------- tag sheet (upload batch or one photo) ---------- */
-function tagSheet({ title, sub, people, tags, okLabel, skipLabel, event, events, files, caption }) {
+function tagSheet({ title, sub, people, tags, okLabel, skipLabel, event, events, files, caption, photo }) {
   return new Promise(done => {
+    // photo (a wall post being edited by its poster): Rotate / Crop / Replace. Nothing is uploaded until Save.
+    const PE = { file: null, turn: 0, taps: 0, busy: false };
     const sel = new Set(people || []), hs = [...(tags || [])];
     // caption: one for the whole batch; any photo can have its own instead (caps[i] !== null)
     const nf = (files || []).length, withCap = nf > 0 || caption !== undefined, caps = Array(nf).fill(null);
@@ -2004,7 +2092,9 @@ function tagSheet({ title, sub, people, tags, okLabel, skipLabel, event, events,
     const freeUrls = () => urls.forEach(x => URL.revokeObjectURL(x.u));
     const shade = document.createElement("div"); shade.className = "shade";
     const capHtml = !withCap ? "" : `<label>Caption</label><div class="capbox"><textarea id="tsC" rows="2" maxlength="300" placeholder="${nf > 1 ? "Say something about these (optional)" : "Say something about it (optional)"}">${esc(caption || "")}</textarea>${nf > 1 ? `<div id="tsC1A"></div>` : ""}</div>`;
-    shade.innerHTML = `<div class="sheet" style="overflow-y:auto" role="dialog" aria-modal="true"><h3>${esc(title)}</h3><p class="sub">${esc(sub || "")}</p>${prev}${capHtml}
+    const peHtml = !photo ? "" : `<label>${photo.video ? "Video" : "Photo"}</label><div class="tsbig" id="peBox"><img id="peImg" alt=""></div>
+      <div class="pebtns"><button class="chip" data-pe="rot">↻ Rotate</button><button class="chip" data-pe="crop">✂ Crop</button><button class="chip" data-pe="new">Replace…</button><input type="file" id="peIn" accept="image/*,video/*" hidden></div>`;
+    shade.innerHTML = `<div class="sheet" style="overflow-y:auto" role="dialog" aria-modal="true"><h3>${esc(title)}</h3><p class="sub">${esc(sub || "")}</p>${prev}${peHtml}${capHtml}
       <label>People</label><input id="tsQ" placeholder="Type a name to tag someone" autocomplete="off"><div id="tsG"></div><div class="plist" id="tsL" hidden style="flex:none;max-height:30vh"></div><div class="picked" id="tsP"></div>
       <label>Hashtags</label><input id="tsH" placeholder="#cedli #teamlunch" autocomplete="off" autocapitalize="none"><div class="sugs" id="tsSug"></div><div class="picked" id="tsHs"></div>
       ${events && events.length ? `<label>Event</label><select id="tsE"><option value="">No event</option>${events.map(e => `<option value="${esc(e.id)}"${e.id === event ? " selected" : ""}>${esc(e.title)} · ${(p => p.d + " " + MON[p.m])(sgParts(e.start))}</option>`).join("")}</select>` : ""}
@@ -2012,6 +2102,52 @@ function tagSheet({ title, sub, people, tags, okLabel, skipLabel, event, events,
     document.body.appendChild(shade);
     const q = shade.querySelector("#tsQ"), L = shade.querySelector("#tsL"), P = shade.querySelector("#tsP"), H = shade.querySelector("#tsH"), HS = shade.querySelector("#tsHs");
     const C1 = shade.querySelector("#tsC1A");
+    const peVideo = () => PE.file ? PE.file.type.startsWith("video/") : !!(photo && photo.video);
+    let peBase = "";                                              // what's shown before extra turns (upright thumbnail or the new file)
+    const peShow = async () => {
+      if (!photo) return;
+      const box = shade.querySelector("#peBox"), vid = peVideo();
+      shade.querySelectorAll("[data-pe=rot],[data-pe=crop]").forEach(x => { x.disabled = vid || PE.busy; x.hidden = vid; });
+      shade.querySelector("[data-pe=new]").disabled = PE.busy;
+      if (PE.file && vid) { box.innerHTML = `<video src="${URL.createObjectURL(PE.file)}#t=0.1" muted playsinline controls preload="metadata"></video>`; return; }
+      if (!box.querySelector("img")) box.innerHTML = `<img id="peImg" alt="">`;
+      const img = box.querySelector("img");
+      if (!peBase) return;
+      if (!PE.taps) { img.src = peBase; return; }
+      const im = new Image(); im.onload = () => { img.src = turnedCanvas(im, im.naturalWidth, im.naturalHeight, 0, PE.taps, 1).toDataURL("image/jpeg", 0.9); }; im.src = peBase;
+    };
+    if (photo) {
+      const have = TH[photo.id + "|1600"] || TH[photo.id + "|400"];
+      if (have) peBase = have;
+      else getThumbs([photo.id], 1600).then(() => { if (!PE.file) { peBase = TH[photo.id + "|1600"] || ""; peShow(); } });
+    }
+    const peFile = async f => {
+      if (!f) return;
+      const v = f.type.startsWith("video/");
+      if (!f.type.startsWith("image/") && !v) return toast("Not a photo or video");
+      if (v ? f.size > XV.VIDEO_MAX : f.size > XV.PHOTO_MAX) return toast(v ? "Over 300 MB. Please trim it" : "Too big");
+      if (v && (await videoSeconds(f)) > XV.VIDEO_SECS + 1) return toast("Over 2 min. Please trim it");
+      PE.file = f; PE.taps = 0; PE.turn = v ? 0 : ORIENT_TURN[await photoOrient(f)] || 0; peBase = "";
+      if (!v) { try { peBase = (await shownCanvas(f, PE.turn, 0, 1200)).toDataURL("image/jpeg", 0.9); } catch (e) { peBase = URL.createObjectURL(f); } }
+      peShow();
+    };
+    const peCrop = async btn => {
+      PE.busy = true; peShow(); const lab = btn.textContent;
+      try {
+        let blob, rot;
+        if (PE.file) { blob = PE.file; rot = PE.turn; }
+        else { const h = await loadOriginal(photo, p => btn.textContent = p > 0 ? `Loading ${p}%` : "Loading…"); blob = h.blob; rot = +photo.rot || 0; }
+        const src = await shownCanvas(blob, rot, PE.taps, 4096);
+        btn.textContent = lab; PE.busy = false; peShow();
+        const out = await cropSheet(src);
+        if (!out) return;
+        const nm = (PE.file ? PE.file.name : photo.name || "photo").replace(/\.[^.]*$/, "") + ".jpg";
+        PE.file = new File([out], nm, { type: "image/jpeg", lastModified: Date.now() }); PE.turn = 0; PE.taps = 0;
+        peBase = (await shownCanvas(PE.file, 0, 0, 1200)).toDataURL("image/jpeg", 0.9); peShow();
+      } catch (e) { toast(e && e.message === "decode" ? "This phone can't edit this photo's format" : "Couldn't load the photo. Try again"); }
+      finally { btn.textContent = lab; PE.busy = false; peShow(); }
+    };
+    if (photo) shade.querySelector("#peIn").addEventListener("change", e => { const f = e.target.files[0]; e.target.value = ""; peFile(f); });
     const keepCap1 = () => { const t = shade.querySelector("#tsC1"); if (t) caps[cur] = t.value; };
     const drawCap = () => {
       if (!C1) return;
@@ -2061,13 +2197,19 @@ function tagSheet({ title, sub, people, tags, okLabel, skipLabel, event, events,
     q.addEventListener("input", draw);
     shade.addEventListener("click", e => {
       const b = e.target.closest("button");
-      if (e.target === shade) { shade.remove(); freeUrls(); return done(null); }
+      if (e.target === shade) { if (PE.busy) return; shade.remove(); freeUrls(); return done(null); }
       if (!b) return;
       if (b.dataset.sg !== undefined) {
         const parts = H.value.split(/[\s,]+/); parts.pop(); H.value = parts.join(" ");   // replace what was being typed
         if (b.dataset.sev) { const es = shade.querySelector("#tsE"); if (es) { es.value = b.dataset.sev; toast(`Added to ${((events || []).find(x => x.id === b.dataset.sev) || {}).title || "the event"}`); } }
         else { const t = b.dataset.sg.toLowerCase(); if (!hs.includes(t) && hs.length < 10) hs.push(t); }
         addTags(); H.focus(); return;
+      }
+      if (b.dataset.pe) {
+        if (PE.busy) return;
+        if (b.dataset.pe === "rot") { PE.taps = (PE.taps + 1) % 4; return peShow(); }
+        if (b.dataset.pe === "new") return shade.querySelector("#peIn").click();
+        if (b.dataset.pe === "crop") return peCrop(b);
       }
       if (b.dataset.cap1 !== undefined) { caps[cur] = shade.querySelector("#tsC").value; drawCap(); shade.querySelector("#tsC1").focus(); return; }
       if (b.dataset.cap0 !== undefined) { caps[cur] = null; drawCap(); return; }
@@ -2081,13 +2223,15 @@ function tagSheet({ title, sub, people, tags, okLabel, skipLabel, event, events,
       else if (b.dataset.tg !== undefined) { const ct = S.people.filter(p => p.g === "core team"); if (ct.every(p => sel.has(p.n))) ct.forEach(p => sel.delete(p.n)); else ct.forEach(p => sel.add(p.n)); draw(); }
       else if (b.dataset.rmh) { hs.splice(hs.indexOf(b.dataset.rmh), 1); draw(); }
       else if (b.dataset.ts) {
+        if (PE.busy) return;
         addTags(); keepCap1(); shade.remove(); freeUrls();
         const evSel = shade.querySelector("#tsE"), ev = evSel ? evSel.value : (event || "");
         const ct = shade.querySelector("#tsC"), cap = { caption: ct ? ct.value.trim() : undefined, caps: caps.map(c => c === null ? null : c.trim()) };
+        if (photo) cap.photo = { file: PE.file, turn: PE.turn, taps: PE.taps };
         done(b.dataset.ts === "cancel" ? null : b.dataset.ts === "skip" ? Object.assign({ people: [], tags: [], event: ev }, cap) : Object.assign({ people: [...sel], tags: hs, event: ev }, cap));
       }
     });
-    draw(); drawSug(); drawCap();
+    draw(); drawSug(); drawCap(); peShow();
     shade.querySelector("#tsE") && shade.querySelector("#tsE").addEventListener("change", drawSug);
     shade.querySelectorAll(".tsbig video").forEach(v => v.controls = true);
   });
@@ -2095,11 +2239,22 @@ function tagSheet({ title, sub, people, tags, okLabel, skipLabel, event, events,
 async function editTags(btn, item) {
   const it = item || VW.list[VW.i];
   const evs = it.wall ? [] : uploadableEvents(it.ev);
-  const r = await tagSheet({ title: "Edit this " + (it.video ? "video" : "photo"), sub: "Caption, who's in it, and what's it about.", people: it.people, tags: it.tags, okLabel: "Save", event: it.ev || "", events: evs, caption: it.cap || "" });
+  const r = await tagSheet({ title: "Edit this " + (it.video ? "video" : "photo"), sub: it.wall ? "Turn, crop or replace the photo, and change the caption or tags." : "Caption, who's in it, and what's it about.", people: it.people, tags: it.tags, okLabel: "Save", event: it.ev || "", events: evs, caption: it.cap || "", photo: it.wall ? it : null });
   if (!r) return;
+  const ph = r.photo || {};
+  let file = ph.file || null, rot;
+  if (file && ph.taps) {                                            // turned after replace/crop: bake the turn into the new picture
+    try { const c = await shownCanvas(file, ph.turn, ph.taps, 4096); file = new File([await canvasJpeg(c)], file.name.replace(/\.[^.]*$/, "") + ".jpg", { type: "image/jpeg", lastModified: Date.now() }); }
+    catch (e) { return toast("Couldn't turn the photo. Try again"); }
+  } else if (!file && ph.taps) rot = addTurns(+it.rot || 0, ph.taps);
   btn.disabled = true;
-  call("tag", Object.assign({ id: it.id, people: r.people, tags: r.tags, caption: r.caption || "" }, evs.length ? { event: r.event } : {})).then(x => {
+  call("tag", Object.assign({ id: it.id, people: r.people, tags: r.tags, caption: r.caption || "" }, evs.length ? { event: r.event } : {}, rot !== undefined ? { rot } : {})).then(x => {
     if (!x.ok) throw new Error(x.error);
+    if (x.rot !== undefined && (+it.rot || 0) !== x.rot) { it.rot = x.rot; dropThumb(it.id); wallRefresh(); }
+    if (file) {                                                     // new picture: same post, sent straight into the same Drive file
+      const job = { file, name: upName(file), sent: 0, state: "waiting", uploadId: null, replace: it.id, taken0: it.taken || "" };
+      upRow(job); UP.queue.push(job); runUploads();
+    }
     it.people = x.people; it.tags = x.tags; if (x.event !== undefined) { it.ev = x.event || undefined; if (x.event) S.evLabels[x.event] = S.evLabels[x.event] || evLabel(x.event); }
     it.cap = x.caption !== undefined ? x.caption : (r.caption || "");
     saveItems(); btn.disabled = false; refreshCard(it);
@@ -2163,6 +2318,16 @@ async function upCall(action, body, tries = 3) {
     } catch (e) { if (i >= tries - 1) throw e; }
     await new Promise(w => setTimeout(w, 1500 * (i + 1)));
   }
+}
+// The photo's own "turn this way" note (EXIF orientation 1-8), 0 if none.
+async function photoOrient(file) {
+  try {
+    if (!/jpe?g/i.test(file.type)) return 0;
+    const v = new DataView(await file.slice(0, 256 * 1024).arrayBuffer()), x = exifAt(v);
+    if (!x || !x.ifd0[0x0112]) return 0;
+    const o = x.u16(x.ifd0[0x0112] + 8);
+    return o >= 1 && o <= 8 ? o : 0;
+  } catch (e) { return 0; }
 }
 // When a photo was taken (JPEG info), read from the original file.
 async function photoTaken(file) {
@@ -2255,11 +2420,14 @@ async function uploadOne(job) {
   job.state = "sending"; job.msg = ""; upRow(job);
   if (!job.ready) {
     job.prep = true; upRow(job);
-    job.taken = await photoTaken(job.file);
+    job.taken = (await photoTaken(job.file)) || job.taken0 || "";
+    job.orient = await photoOrient(job.file);
     job.file = await stripGps(job.file);
     job.ready = true; job.prep = false; upRow(job);
   }
   const meta = { name: job.name, mime: job.file.type, size: job.file.size, taken: job.taken || "", people: job.people || [], tags: job.tags || [], event: job.event || "", caption: job.caption || "", wall: !!job.wall };
+  if (job.orient) meta.orient = job.orient;
+  if (job.replace) meta.replace = job.replace;
   // Fast way: Xverse opens a one-file upload link and the phone sends the file straight to Google Drive.
   // If Google won't accept it from the page, fall back to sending it through Xverse (slower).
   if (job.direct !== false) {
@@ -2308,10 +2476,10 @@ async function uploadOne(job) {
 async function runUploads() {
   if (UP.running) return;
   UP.running = true;
-  let n = 0;
+  let n = 0; const done = [];
   while (UP.queue.length) {
     const job = UP.queue.shift();
-    try { await uploadOne(job); job.state = "done"; n++; setTimeout(() => job.el && job.el.remove(), 4000); }
+    try { await uploadOne(job); job.state = "done"; n++; done.push(job); setTimeout(() => job.el && job.el.remove(), 4000); }
     catch (err) {
       const e = (err && (err.error || (err.name === "AbortError" ? "timeout" : err.message))) || "";
       job.state = "error"; job.retry = true;
@@ -2324,7 +2492,8 @@ async function runUploads() {
     upRow(job);
   }
   UP.running = false;
-  if (n) { toast(n === 1 ? "Uploaded" : `${n} uploaded`); openApp(); if (!$("evPage").hidden && S.wall) toast(n === 1 ? "Uploaded · it'll appear on the wall in a moment" : `${n} uploaded · they'll appear on the wall in a moment`); }
+  if (n) { toast(n === 1 ? "Uploaded" : `${n} uploaded`);
+    done.forEach(j => { if (j.replace) dropThumb(j.replace); }); openApp(); if (!$("evPage").hidden && S.wall) toast(n === 1 ? "Uploaded · it'll appear on the wall in a moment" : `${n} uploaded · they'll appear on the wall in a moment`); }
 }
 window.addEventListener("beforeunload", e => { if (UP.running) { e.preventDefault(); e.returnValue = ""; } });
 
@@ -2365,6 +2534,7 @@ document.addEventListener("click", e => {
     if (b.dataset.fc !== undefined) { OPENC[fit.id] = !OPENC[fit.id]; refreshCard(fit); if (OPENC[fit.id]) { const t = fc.querySelector("[data-ft]"); if (t && !fit.c) t.focus(); } return; }
     if (b.dataset.fcs !== undefined) return commentsSheet(fit);
     if (b.dataset.fedit !== undefined) return editTags(b, fit);
+    if (b.dataset.fdel !== undefined) return deleteItem(b, fit);
     if (b.dataset.fs !== undefined) return feedSend(fc, fit, b);
     if (b.dataset.m) return putMention(fc.querySelector("[data-ft]"), fc.querySelector(".mlist"), b.dataset.m);
   }
@@ -2470,7 +2640,7 @@ const RESOLVE = new URLSearchParams(location.search).get("resolve");
 if (RESOLVE) resolvePage(RESOLVE); else openApp();
 
 // ---- update checker: open copies (Home Screen app / old tab) move to the latest published version ----
-const XV_BUILD = "21f6b65578";
+const XV_BUILD = "a5fd1b6e21";
 const UPD = { last: 0, ready: "" };
 (() => { const q = new URLSearchParams(location.search); if (!q.has("xvv")) return; q.delete("xvv"); const s = q.toString();
   try { history.replaceState(history.state, "", location.pathname + (s ? "?" + s : "") + location.hash); } catch (e) {} })();
