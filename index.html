@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="xv-build" content="ff3c27c7f7">
+<meta name="xv-build" content="94f1c6f235">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#15161f">
 <meta name="apple-mobile-web-app-title" content="Xverse">
@@ -312,6 +312,32 @@ details.more2 summary{cursor:pointer;color:var(--muted);font-size:13px;font-weig
 .welc p{display:flex;gap:10px;margin:0 0 12px;text-align:left;font-size:15px;line-height:1.45}.welc p span:first-child{font-size:20px;line-height:1.2}
 .joinchip{display:block;width:100%;margin:2px 0 10px;border:1px dashed var(--line);background:#fff;border-radius:12px;padding:9px 12px;font-weight:600;font-size:14px;line-height:1.3;font-family:inherit;color:var(--ink);text-align:left;cursor:pointer}
 .updbar{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 10px);z-index:90;border:0;border-radius:14px;background:var(--ink);color:#fff;font:600 14px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:12px 14px;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer}
+
+/* check-in */
+.cicard.done{background:#eef7f1;border-color:#cfe8d8}.cicard.done b{color:#2f8f6b}
+.cicode{font-size:28px;letter-spacing:12px;text-align:center;font-weight:800;width:100%}
+.cil{display:block;font-weight:700;font-size:13px;margin:14px 0 6px}
+.sheet label.cichk,.sheet label.atck{text-transform:none;letter-spacing:0;font-weight:400;margin:0}
+.sheet label.cichk{display:flex;margin-top:12px}.sheet label.cichk input{width:18px;height:18px;flex:none;margin:1px 0 0;padding:0}.sheet label.atck{display:flex;font-size:14.5px;color:var(--ink)}.atck b{font-weight:700}
+.cichk{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;color:var(--muted);margin-top:12px;line-height:1.4}.cichk input{margin-top:2px;flex:none}
+.cierr{color:var(--bad);font-weight:600;margin:12px 0 0}
+.cidone{text-align:center;padding:10px 0}.cidone .tick{width:64px;height:64px;border-radius:50%;background:#2f8f6b;color:#fff;font-size:34px;line-height:64px;margin:0 auto 10px;font-weight:800}
+.ciscr{position:fixed;inset:0;z-index:90;background:radial-gradient(ellipse at 50% 30%,#2f3240,#15161f);color:#fff;display:flex;align-items:center;justify-content:center;text-align:center;cursor:default;overflow:auto}
+.ciscr.cedli{background:#2c374b url(img/cedli-bg.jpg) center/cover no-repeat}
+.ciIn{display:flex;flex-direction:column;align-items:center;padding:24px;max-width:94vw}
+.ciQr{width:min(42vh,74vw);height:min(42vh,74vw);background:#fff;border-radius:18px;padding:10px;box-sizing:border-box}.ciQr svg{width:100%;height:100%;display:block}
+.ciCode{display:flex;gap:1.6vh;margin-top:3vh}.ciCode span{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:14px;font-size:min(11vh,16vw);font-weight:800;line-height:1.15;padding:0 2.2vh;font-variant-numeric:tabular-nums}
+.ciBar{width:min(52vh,80vw);height:6px;border-radius:3px;background:rgba(255,255,255,.18);margin-top:2vh;overflow:hidden}.ciBar i{display:block;height:100%;background:#c4877f;width:100%;transform-origin:left;animation:cibar linear forwards}
+@keyframes cibar{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+.ciscr h1{font-size:min(7vh,10vw);margin:3vh 0 0;letter-spacing:1px}.ciDate{color:#e8a197;font-size:min(3.6vh,5vw);margin:.6vh 0 0;font-family:Georgia,serif}
+.ciHow{font-size:min(2.6vh,4vw);opacity:.85;margin:2.4vh 0 0}.ciCount{font-size:min(3vh,4.6vw);margin:1.2vh 0 0}.ciCount b{font-size:1.4em}.ciCount span{color:#e8a197}
+.ciX{position:fixed;top:14px;right:14px;width:42px;height:42px;border-radius:50%;border:0;background:rgba(255,255,255,.15);color:#fff;font-size:18px;cursor:pointer}
+.atlist{max-height:52vh;overflow-y:auto;padding:4px 14px}
+.atrow{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;padding:9px 0;border-bottom:1px solid #f1ece4}.atrow:last-child{border:0}
+.atck{display:flex;gap:10px;align-items:center;flex:1;min-width:0;cursor:pointer}.atck input{width:22px;height:22px;flex:none;accent-color:#2f8f6b}.atck span{display:flex;flex-direction:column;min-width:0}.atck small{color:var(--muted)}
+.atrow.on .atck b{color:#2f8f6b}.atr{display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-size:13px}.atr small{color:var(--muted)}
+.atmore{flex-basis:100%;padding:4px 0 2px 32px}.atnote{flex-basis:100%;margin:0;padding-left:32px;font-size:12.5px;color:var(--muted)}
+.atadd{display:flex;gap:8px;margin-top:10px}.atadd input{flex:1}.btn.sm{padding:8px 14px;font-size:13px}
 </style>
 </head>
 <body>
@@ -431,7 +457,7 @@ function wipeLocal() {
 /* ---------- status cards ---------- */
 function status(html) { $("status").innerHTML = html ? `<div class="card">${html}</div>` : ""; $("album").hidden = !!html; }
 function showSignIn(msg) {
-  const forEvent = DEEP.ev ? `<p style="color:var(--ink);font-weight:600">Sign in to see the event and register.</p>` : "";
+  const forEvent = DEEP.ci ? `<p style="color:var(--ink);font-weight:600">Sign in to check in.</p>` : DEEP.ev ? `<p style="color:var(--ink);font-weight:600">Sign in to see the event and register.</p>` : "";
   status(`<div class="ico">${ICON.lock}</div><h3>Sign in to Xverse</h3>${forEvent}<div id="gbtn"><p>Loading Google sign-in…</p></div>
     <p style="margin-top:14px">${msg || "EXOians: use the Google account that has the EXO Folder."}</p><p>Guests: any Google account works. You can sign up for events that are open to guests.</p>`);
   loadGis().then(() => {
@@ -514,9 +540,9 @@ function openApp() {
 }
 
 // links like …/xverse/?ev=<event>&ref=<FC code> open straight on the event (the code credits the FC who shared it)
-const DEEP = (() => { const q = new URLSearchParams(location.search); const d = { ev: q.get("ev") || "", ref: q.get("ref") || "", mem: q.get("mem") || "" };
+const DEEP = (() => { const q = new URLSearchParams(location.search); const d = { ev: q.get("ev") || "", ref: q.get("ref") || "", mem: q.get("mem") || "", ci: q.get("checkin") || "", code: (q.get("code") || "").replace(/\D/g, "").slice(0, 4) };
   try { if (d.ref) sessionStorage.setItem("xv-ref", d.ref); else d.ref = sessionStorage.getItem("xv-ref") || ""; } catch (e) {} return d; })();
-let deepDone = false, deepCached = false, deepTouched = false;
+let deepDone = false, deepCached = false, deepTouched = false, deepCi = false;
 // event link + this phone already has the event saved: open it straight away, refresh when fresh data arrives
 function deepFromCache() {
   if (!DEEP.ev || deepDone || !S.events.some(e => e.id === DEEP.ev)) return;
@@ -602,6 +628,11 @@ function welcomeCard() {
 }
 function afterOpen() {
   const guest = S.me && S.me.role === "guest";
+  if (DEEP.ci && !deepCi) {                                   // check-in link / QR: straight to the check-in (code used once, then dropped from the address)
+    deepCi = true; if (guest && S.tab !== "events") showTab("events");
+    try { history.replaceState(null, "", location.pathname); } catch (e) {}
+    return ciFlow(DEEP.ci, DEEP.code, "qr");
+  }
   if (guest) { let shown = ""; try { shown = localStorage.getItem("xv-gnote"); } catch (e) {}
     if (shown !== S.me.email) { try { localStorage.setItem("xv-gnote", S.me.email); } catch (e) {}
       const sh = sheet(`<h3>You're signed in as a guest</h3><p class="sub">${esc(S.me.email)}</p><p class="sub">EXOian? Switch to the account that has the EXO Folder.</p>
@@ -1265,6 +1296,9 @@ function openEvent(id, opt) {
         ${e.note ? `<p style="white-space:pre-wrap;color:var(--ink);font-size:14px;margin:10px 0 0">${esc(e.note)}</p>` : ""}
         ${order ? "" : `<button class="calbtn" data-evics><svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg>Add to my calendar</button>`}
         ${e.canShare && !S.preview && !e.closed ? `<button class="calbtn" data-share><svg class="i" viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/></svg>${order ? "Share Order Link" : e.act === "rsvp" ? "Share RSVP Link" : "Share Event Link"}</button>` : ""}</div>` : ""}
+      ${ciCard(e)}
+      ${core && e.ciSet && e.ciSet.on && e.status !== "cancelled" ? `<div class="card" style="text-align:left"><b>Attendance${e.ciSet.cedli ? " · CEDLI" : ""}</b><p id="ciSum" style="margin:6px 0 0">Loading…</p>
+        <div class="btns" style="justify-content:flex-start"><button class="btn rose" data-atl>Attendance list ›</button><button class="btn ghost" data-ciscr>${e.ciSet.cedli ? "Show code screen" : "Show check-in QR"}</button></div></div>` : ""}
       ${core && e.act !== "fyi" ? `<div class="card" style="text-align:left"><b>Results</b><p id="resSum" style="margin:6px 0 0">Loading counts…</p><div class="btns" style="justify-content:flex-start"><button class="btn rose" data-evres>View results ›</button></div></div>` : ""}
       ${late ? albumCard() : ""}
       ${rb ? `<div id="rsArea">${rb.html()}</div>` : asked ? `<div class="card" style="text-align:left"><p style="margin:0">You're not on the invite list for this event.</p></div>` : ""}
@@ -1289,6 +1323,12 @@ function openEvent(id, opt) {
     el.innerHTML = e.kind === "order" ? `Ordered <b>${cnt("ordered")}</b> · No order yet <b>${nr}</b>`
       : `Going <b>${cnt("going")}</b> · Not going <b>${cnt("not")}</b> · No reply <b>${nr}</b>`;
   }).catch(() => { const el = $("resSum"); if (el) el.textContent = "Couldn't load the counts. Tap View results."; });
+  if ($("ciSum")) call("attlist", { id: e.id }).then(r => {
+    const el = $("ciSum"); if (!el) return;
+    if (!r || !r.ok) { el.textContent = "Couldn't load. Tap Attendance list."; return; }
+    const n = r.rows.filter(x => x.on).length;
+    el.innerHTML = `Checked in <b>${n}</b> · Not yet <b>${r.rows.length - n}</b><br><small style="color:var(--muted)">Check-in ${Date.now() < ms(r.from) ? "opens " + esc(ciOpensText(r.from)) : r.open ? "open until " + esc(ciTime(r.to)) : "closed"}</small>`;
+  }).catch(() => { const el = $("ciSum"); if (el) el.textContent = "Couldn't load. Tap Attendance list."; });
   // keep the page fresh but don't jump: only the answer area and the bottom bar redraw
   const redraw = () => { const A = $("rsArea"); if (A) A.innerHTML = rb.html(); const bar = P.querySelector(".evbar"); if (bar) bar.outerHTML = respondBar(re, rb.st); else if (rb) P.insertAdjacentHTML("beforeend", respondBar(e, rb.st)); };
   P.onclick = ev => {
@@ -1302,6 +1342,14 @@ function openEvent(id, opt) {
     if (b.dataset.evph) { closeEvent(); S.filter = { k: "event", v: id }; showTab("moments"); render(); const i = filtered().findIndex(x => x.id === b.dataset.evph); return openViewer(Math.max(0, i)); }
     if (b.dataset.evedit !== undefined) return openBuilder(e);
     if (b.dataset.evres !== undefined) return openResults(e);
+    if (b.dataset.atl !== undefined) return attSheet(e);
+    if (b.dataset.ciscr !== undefined) return ciScreen(e);
+    if (b.dataset.cimode) { P.querySelectorAll("[data-cimode]").forEach(x => x.classList.toggle("on", x === b)); return; }
+    if (b.dataset.cigo !== undefined) {
+      const C = $("ciCode"), m = P.querySelector("[data-cimode].on");
+      if (C && C.value.replace(/\D/g, "").length !== 4) return toast("Type the 4-digit code");
+      return ciFlow(e.id, C ? C.value.replace(/\D/g, "") : "", "card", m ? m.dataset.cimode : "");
+    }
     if (b.dataset.evcancel !== undefined || b.dataset.evundo !== undefined) {
       const undo = b.dataset.evundo !== undefined;
       if (!undo && !confirm("Cancel this? FCs won't see it any more. Photos, answers and the calendar entry are kept.")) return;
@@ -1310,6 +1358,184 @@ function openEvent(id, opt) {
     }
   };
   if (rb) wireRespond(re, rb, redraw);
+}
+/* ---------- check-in / attendance ----------
+ * CEDLI: 4-digit code from the core team's screen (new every minute), In-person / Zoom, core remarks.
+ * Other events: one tap on "Check in" while check-in is open. The core team ticks / unticks on the full list. */
+const ciTime = iso => fmtTime(sgParts(iso));
+const ciDay = iso => { const p = sgParts(iso); return `${["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][p.wd]} ${p.d} ${MON[p.m]}`; };
+const ciOpensText = iso => { const p = sgParts(iso), n = sgParts(new Date().toISOString()); return (p.y === n.y && p.m === n.m && p.d === n.d ? "today" : ciDay(iso)) + " at " + ciTime(iso); };
+const ciLink = (id, code) => location.origin + location.pathname + "?checkin=" + encodeURIComponent(id) + (code ? "&code=" + code : "");
+const CI_ERR = { code: "That code has changed. Type the code showing on the screen now.", not_yet: "Check-in isn't open yet.", closed: "Check-in has closed. Please let the core team know you're here.",
+  name: "Please type your full name.", consent: "Please tick the box to agree.", too_many: "Too many tries. Please ask the core team to mark you.", team: "Team accounts can't check in. Please use your own Google account.",
+  not_found: "Check-in isn't on for this event." };
+// the event page card (everyone): ✓ done / check in now / opens at …
+function ciCard(e) {
+  const c = e.ci; if (!c || S.preview) return "";
+  const now = Date.now(), from = ms(c.from), to = ms(c.to);
+  if (c.mine) return `<div class="card cicard done" style="text-align:left"><b>✓ You're checked in</b><p style="margin:6px 0 0">${ciTime(c.mine.at)}${c.mine.mode === "zoom" ? " · on Zoom" : c.mine.mode === "inperson" ? " · in person" : ""}</p></div>`;
+  if (now > to || now < from - 12 * 3600e3) return "";
+  if (now < from) return `<div class="card cicard" style="text-align:left"><b>Check-in</b><p style="margin:6px 0 0">Opens ${esc(ciOpensText(c.from))}${c.code ? ". You'll need the code shown at the event (or on Zoom)." : "."}</p></div>`;
+  return `<div class="card cicard" style="text-align:left"><b>Check in</b>${c.code
+    ? `<p style="margin:6px 0 10px">Type the 4-digit code shown at the event or on Zoom.</p><input id="ciCode" class="cicode" inputmode="numeric" autocomplete="one-time-code" maxlength="4" placeholder="0000">
+       <div class="seg2 big" style="margin-top:10px"><button class="on" data-cimode="inperson">In person</button><button data-cimode="zoom">On Zoom</button></div>`
+    : `<p style="margin:6px 0 0">Check-in is open until ${esc(ciTime(c.to))}.</p>`}
+    <div class="btns" style="justify-content:flex-start"><button class="btn rose" data-cigo>Check in</button></div></div>`;
+}
+// check-in from a link / QR (?checkin=<event>&code=1234) or from the card: one sheet that asks only what's needed
+function ciFlow(id, code, how, mode) {
+  const sh = sheet(`<div id="ciBody"><h3>Check in</h3><p class="sub">${LOADING}</p></div>`), B = () => sh.querySelector("#ciBody");
+  let info = null, st = { code: code || "", mode: mode || "inperson", name: "", via: "", consent: false };
+  try { st.name = localStorage.getItem("xv-gname") || ""; } catch (e) {}
+  const done = r => {
+    B().innerHTML = `<div class="cidone"><div class="tick">✓</div><h3>${r.already ? "You're already checked in" : "You're checked in"}</h3>
+      <p class="sub">${esc(info ? info.title : "")}<br>${ciTime(r.at)}${r.mode === "zoom" ? " · on Zoom" : r.mode === "inperson" ? " · in person" : ""}</p></div>
+      <div class="btns"><button class="btn rose" data-close style="flex:1">Done</button></div>`;
+    const ev = (S.events || []).find(x => x.id === id); if (ev && ev.ci) { ev.ci.mine = { at: r.at, mode: r.mode }; saveItems(); if (!$("evPage").hidden) openEvent(id); }
+  };
+  const draw = err => {
+    const i = info, open = i.open;
+    const head = `<h3>${esc(i.title)}</h3><p class="sub">${esc(whenText({ start: i.start, end: i.end, allDay: i.allDay }))}${i.venue ? " · " + esc(enPlace(i.venue)) : ""}</p>`;
+    if (i.mine) return done({ already: true, at: i.mine.at, mode: i.mine.mode });
+    if (i.need === "team") { B().innerHTML = head + `<p>${CI_ERR.team}</p><div class="btns"><button class="btn ghost" data-close>Close</button></div>`; return; }
+    if (!open) { B().innerHTML = head + `<p>${Date.now() < ms(i.from) ? "Check-in opens " + esc(ciOpensText(i.from)) + "." : CI_ERR.closed}</p><div class="btns"><button class="btn ghost" data-close>Close</button></div>`; return; }
+    const walk = i.need === "walkin";
+    B().innerHTML = head + `
+      ${i.needCode || (i.cedli && how !== "qr") ? `<label class="cil">Code shown at the event</label><input id="ciC" class="cicode" inputmode="numeric" maxlength="4" placeholder="0000" value="${esc(st.code)}">` : ""}
+      ${i.hybrid ? `<label class="cil">How are you joining?</label><div class="seg2 big"><button data-cm="inperson" class="${st.mode === "inperson" ? "on" : ""}">In person</button><button data-cm="zoom" class="${st.mode === "zoom" ? "on" : ""}">On Zoom</button></div>` : ""}
+      ${i.need === "name" || walk ? `<label class="cil">Your full name</label><input id="ciN" value="${esc(st.name || i.name || "")}" maxlength="80" autocomplete="name">` : i.name ? `<p style="margin:12px 0 0">Checking in as <b>${esc(i.name)}</b></p>` : ""}
+      ${walk ? `<label class="cil">Who invited you?</label><select id="ciV"><option value="">No one / not sure</option>${(i.fcs || []).map(a => `<option${st.via === a ? " selected" : ""}>${esc(a)}</option>`).join("")}</select>
+        <label class="cichk"><input type="checkbox" id="ciK"${st.consent ? " checked" : ""}> By checking in, you agree that EXO may use your name and email to contact you about this event and future EXO events or opportunities. You may request for consent withdrawal at any time.</label>` : ""}
+      ${err ? `<p class="cierr">${esc(err)}</p>` : ""}
+      <div class="btns"><button class="btn ghost" data-close>Cancel</button><button class="btn rose" data-cisend style="flex:1">Check in</button></div>`;
+    const C = $("ciC"); if (C && !st.code) C.focus();
+  };
+  const grab = () => { const g = x => sh.querySelector(x); if (g("#ciC")) st.code = g("#ciC").value.replace(/\D/g, ""); if (g("#ciN")) st.name = g("#ciN").value.trim(); if (g("#ciV")) st.via = g("#ciV").value; if (g("#ciK")) st.consent = g("#ciK").checked; };
+  const send = btn => {
+    grab();
+    if ((info.needCode || (info.cedli && how !== "qr")) && st.code.length !== 4) return draw("Please type the 4-digit code.");
+    if ((info.need === "name" || info.need === "walkin") && st.name.length < 2) return draw(CI_ERR.name);
+    if (info.need === "walkin" && !st.consent) return draw(CI_ERR.consent);
+    if (btn) { btn.disabled = true; btn.innerHTML = LOADING; }
+    if (st.name && info.need) { try { localStorage.setItem("xv-gname", st.name); } catch (e) {} }
+    call("checkin", { id, code: st.code, how: how === "qr" && (!info.cedli || st.code === code) ? "qr" : info.cedli ? "code" : "self", mode: st.mode, name: st.name, via: st.via, consent: st.consent })
+      .then(r => r.ok ? done(r) : draw(CI_ERR[r.error] || "Couldn't check in. Try again."))
+      .catch(() => draw("Couldn't reach Xverse. Check your connection and try again."));
+  };
+  sh.addEventListener("click", ev => {
+    const b = ev.target.closest("button"); if (!b) return;
+    if (b.dataset.cm) { grab(); st.mode = b.dataset.cm; return draw(); }
+    if (b.dataset.cisend !== undefined) return send(b);
+  });
+  call("ciinfo", { id, code: code || "" }).then(r => {
+    if (!r.ok && r.error === "code") { st.code = ""; return call("ciinfo", { id }).then(r2 => { if (!r2.ok) throw r2; info = r2; draw(CI_ERR.code); }); }
+    if (!r.ok) throw r;
+    info = r;
+    // a member scanning the QR at the venue (or tapping Check in on a no-code event): nothing to ask, so check straight in
+    if (r.open && !r.mine && r.need === "" && !r.needCode && (!r.cedli || (code && mode))) return send();
+    draw();
+  }).catch(r => { B().innerHTML = `<h3>Check in</h3><p>${(r && CI_ERR[r.error]) || "Couldn't load the check-in. Check your connection and try again."}</p><div class="btns"><button class="btn ghost" data-close>Close</button></div>`; });
+}
+// QR codes (core team screen only): small library loaded on first use
+let QRLIB = null;
+const loadQr = () => QRLIB || (QRLIB = new Promise((ok, no) => { const s = document.createElement("script"); s.src = "qr.js?v=1"; s.onload = () => ok(window.qrcode); s.onerror = () => { QRLIB = null; no(); }; document.head.appendChild(s); }));
+const qrSvg = (lib, text) => { const q = lib(0, "M"); q.addData(text); q.make(); return q.createSvgTag({ cellSize: 8, margin: 2, scalable: true }); };
+// core team: full-screen check-in screen (CEDLI: code + QR change every minute; others: the event's check-in QR)
+function ciScreen(e) {
+  const W = document.createElement("div"); W.className = "ciscr" + (e.ciSet && e.ciSet.cedli ? " cedli" : "");
+  document.body.appendChild(W); document.body.style.overflow = "hidden";
+  let timer = 0, lock = null, gone = false, last = null;
+  try { navigator.wakeLock && navigator.wakeLock.request("screen").then(l => { lock = l; }).catch(() => {}); } catch (x) {}
+  const p = sgParts(e.start), dateTxt = `${p.d} ${MONTHS_FULL[p.m]} ${p.y}`;
+  const draw = (r, lib) => {
+    last = r;
+    const link = ciLink(e.id, r.code), cedli = r.cedli;
+    W.innerHTML = `<button class="ciX" data-cix aria-label="Close">✕</button>
+      <div class="ciIn">
+        <div class="ciQr">${lib ? qrSvg(lib, link) : ""}</div>
+        ${cedli ? `<div class="ciCode">${r.code.split("").map(d => `<span>${d}</span>`).join("")}</div><div class="ciBar"><i style="animation-duration:${Math.max(1, r.next / 1000)}s"></i></div>` : ""}
+        <h1>${cedli ? "CEDLI" : esc(r.title)}</h1><p class="ciDate">${esc(cedli ? dateTxt : whenText(e))}</p>
+        <p class="ciHow">${cedli ? "Scan the QR, or open Xverse › this event › Check in and type the code" : "Scan to check in with your Google account"}</p>
+        <p class="ciCount"><b>${r.count}</b> checked in${cedli && r.zoom ? ` · ${r.zoom} on Zoom` : ""}${r.open ? "" : ` · <span>${Date.now() < ms(r.from) ? "check-in opens " + esc(ciTime(r.from)) : "check-in closed"}</span>`}</p>
+      </div>`;
+  };
+  const tick = () => {
+    if (gone) return;
+    Promise.all([call("ciscreen", { id: e.id }), loadQr().catch(() => null)]).then(([r, lib]) => {
+      if (gone) return;
+      if (!r || !r.ok) throw 0;
+      draw(r, lib);
+      const wait = r.cedli ? Math.min(15000, Math.max(800, r.next + 300)) : 15000;     // CEDLI: right after the minute turns
+      timer = setTimeout(tick, wait);
+    }).catch(() => { if (!gone) { if (!last) W.innerHTML = `<button class="ciX" data-cix>✕</button><div class="ciIn"><p class="ciHow">Can't reach Xverse. Retrying…</p></div>`; timer = setTimeout(tick, 5000); } });
+  };
+  W.addEventListener("click", ev => {
+    if (ev.target.closest("[data-cix]")) { gone = true; clearTimeout(timer); try { lock && lock.release(); } catch (x) {} if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); W.remove(); document.body.style.overflow = $("evPage").hidden ? "" : "hidden"; return; }
+    if (!document.fullscreenElement && W.requestFullscreen) W.requestFullscreen().catch(() => {});
+  });
+  W.innerHTML = `<div class="ciIn"><p class="ciHow">${LOADING}</p></div>`;
+  tick();
+}
+// core team: the whole list with a tick box per person (CEDLI: optional remark + In person / Zoom, folded away)
+function attSheet(e) {
+  const sh = sheet(`<div id="atBody"><h3>Attendance</h3><p class="sub">${LOADING}</p></div>`), B = () => sh.querySelector("#atBody");
+  let L = null, view = "all", q = "", openK = "", adding = false;
+  const cedli = !!(e.ciSet && e.ciSet.cedli);
+  const kindL = r => r.kind === "member" ? (r.g === "core team" ? "Core Team" : r.g === "xcademy" ? "Xcademy" : "") : r.g + (r.via ? " · via " + r.via : "");
+  const row = r => `<div class="atrow${r.on ? " on" : ""}" data-k="${esc(r.k)}">
+      <label class="atck"><input type="checkbox" data-atk="${esc(r.k)}"${r.on ? " checked" : ""}><span><b>${esc(r.n)}</b>${kindL(r) ? `<small>${esc(kindL(r))}</small>` : ""}</span></label>
+      <span class="atr">${r.on ? `<small>${ciTime(r.at)}${r.mode === "zoom" ? " · Zoom" : ""}${r.method === "core" ? " · by core" : ""}</small>` : ""}${cedli ? `<button class="linkbtn" data-atm="${esc(r.k)}">${r.remark ? "Remark ✎" : "Add remark"}</button>` : ""}</span>
+      ${cedli && openK === r.k ? `<div class="atmore"><input data-atr="${esc(r.k)}" value="${esc(r.remark || "")}" maxlength="300" placeholder="Optional remark, e.g. Came at 2:30pm">
+        <div class="seg2" style="margin-top:8px"><button data-atmode="inperson" class="${r.mode !== "zoom" ? "on" : ""}">In person</button><button data-atmode="zoom" class="${r.mode === "zoom" ? "on" : ""}">Zoom</button><button class="btn rose sm" data-atsave="${esc(r.k)}">Save</button></div></div>` : r.remark && cedli ? `<p class="atnote">${esc(r.remark)}</p>` : ""}</div>`;
+  const draw = () => {
+    if (!L) return;
+    const n = L.rows.filter(r => r.on).length, list = L.rows.filter(r => (view === "all" || (view === "in") === r.on) && (!q || (r.n + " " + r.full).toLowerCase().includes(q)))
+      .sort((a, b) => (a.kind === "member" ? 0 : 1) - (b.kind === "member" ? 0 : 1) || a.n.localeCompare(b.n));
+    B().innerHTML = `<h3>Attendance · ${n} checked in</h3><p class="sub">${esc(e.title)}${L.open ? " · check-in open" : ""}</p>
+      <input id="atQ" placeholder="Search a name" value="${esc(q)}" style="margin-bottom:8px">
+      <div class="seg2" style="margin-bottom:8px"><button data-atv="all" class="${view === "all" ? "on" : ""}">All · ${L.rows.length}</button><button data-atv="out" class="${view === "out" ? "on" : ""}">Not yet · ${L.rows.length - n}</button><button data-atv="in" class="${view === "in" ? "on" : ""}">Checked in · ${n}</button></div>
+      <div class="card atlist" style="text-align:left">${list.map(row).join("") || `<p style="margin:0">No one here.</p>`}</div>
+      ${adding ? `<div class="atadd"><input id="atN" maxlength="80" placeholder="Full name (marked as checked in)"><button class="btn rose sm" data-atok>Add</button></div>` : ""}
+      <div class="btns">${adding ? "" : `<button class="btn ghost" data-atadd>+ Add someone</button>`}${L.tab && !cedli ? `<a class="btn ghost" href="${esc(L.tab)}" target="_blank" rel="noopener">Sheet</a>` : ""}<button class="btn rose" data-close>Done</button></div>`;
+  };
+  const load = () => call("attlist", { id: e.id }).then(r => { if (!r.ok) throw 0; L = r; const y = (sh.querySelector(".atlist") || {}).scrollTop || 0; draw(); const el = sh.querySelector(".atlist"); if (el) el.scrollTop = y; })
+    .catch(() => { if (!L) B().innerHTML = `<h3>Attendance</h3><p>Couldn't load. Please try again.</p><div class="btns"><button class="btn ghost" data-close>Close</button></div>`; });
+  const mark = (body, after) => call("attmark", Object.assign({ id: e.id }, body)).then(r => {
+    if (!r.ok) throw 0;
+    const i = L.rows.findIndex(x => x.k === r.row.k); if (i >= 0) L.rows[i] = r.row; else L.rows.push(r.row);
+    if (after) after(); draw();
+  }).catch(() => { toast("Couldn't save. Try again"); load(); });
+  sh.addEventListener("input", ev => { if (ev.target.id === "atQ") { q = ev.target.value.trim().toLowerCase(); const pos = ev.target.selectionStart; draw(); const Q = $("atQ"); Q.focus(); Q.setSelectionRange(pos, pos); } });
+  sh.addEventListener("change", ev => {
+    const k = ev.target.dataset.atk; if (k === undefined) return;
+    const r = L.rows.find(x => x.k === k); if (r) { r.on = ev.target.checked; r.at = r.on ? new Date().toISOString() : ""; r.method = "core"; }
+    ev.target.closest(".atrow").classList.toggle("on", ev.target.checked);
+    mark({ k, on: ev.target.checked });
+  });
+  sh.addEventListener("click", ev => {
+    const b = ev.target.closest("button"); if (!b) return;
+    if (b.dataset.atv) { view = b.dataset.atv; return draw(); }
+    if (b.dataset.atm) { openK = openK === b.dataset.atm ? "" : b.dataset.atm; return draw(); }
+    if (b.dataset.atmode) { b.parentNode.querySelectorAll("[data-atmode]").forEach(x => x.classList.toggle("on", x === b)); return; }
+    if (b.dataset.atsave) {
+      const k = b.dataset.atsave, box = b.closest(".atmore"), m = box.querySelector("[data-atmode].on");
+      b.disabled = true; return mark({ k, remark: box.querySelector("[data-atr]").value, mode: m ? m.dataset.atmode : "inperson" }, () => { openK = ""; });
+    }
+    if (b.dataset.atadd !== undefined) { adding = true; draw(); const N = $("atN"); if (N) N.focus(); return; }
+    if (b.dataset.atok !== undefined) { const v = ($("atN") || {}).value || ""; if (v.trim().length < 2) return toast("Type their full name"); b.disabled = true; return mark({ name: v.trim() }, () => { adding = false; }); }
+  });
+  load();
+  const live = setInterval(() => { if (!document.body.contains(sh)) return clearInterval(live); if (!openK && !adding && document.activeElement !== $("atQ")) load(); }, 30000);
+}
+// builder card: Take attendance + This is a CEDLI
+function ciBuilderCard(c) {
+  const opt = (vals, cur, lab) => vals.map(v => `<option value="${v}"${+cur === v ? " selected" : ""}>${lab(v)}</option>`).join("");
+  return `<div class="card" style="text-align:left"><b>5 · Attendance</b>
+    <div class="swr"><span>Take attendance (check-in)</span><button class="sw${c.on ? " on" : ""}" data-bci="on"></button></div>
+    ${c.on ? `<div class="swr"><span>This is a CEDLI</span><button class="sw${c.cedli ? " on" : ""}" data-bci="cedli"></button></div>
+      <p style="margin:0 0 6px">${c.cedli ? "Code on the check-in screen (changes every minute), In person / Zoom, and optional remarks. Recorded in the CEDLI Attendance sheet." : "FCs and guests tap Check in on the event page while check-in is open. Recorded in the event's tab of EXO Event Attendance Collation."}</p>
+      <label>Check-in opens</label><select id="ciB">${opt([0, 15, 30, 45, 60, 90, 120], c.before, v => v ? v + " min before the start" : "At the start")}</select>
+      <label>Check-in closes</label><select id="ciA">${opt([0, 15, 30, 45, 60, 90, 120], c.after, v => v ? v + " min after the start" : "When the event ends")}</select>` : ""}</div>`;
 }
 // Suggested tag: words joined (Nov Anniversary Lunch → NovAnniversaryLunch) + the year; + the month if the title has none
 function suggestTag(title, dateStr) {
@@ -1341,6 +1567,7 @@ function openBuilder(e, kindNew) {
   let dlD = f.deadline ? sgDateStr(f.deadline) : "", dlT = f.deadline ? sgTimeStr(f.deadline) : "23:59", finD = f.finexisClose ? sgDateStr(f.finexisClose) : "";
   let tabName = f.tab ? f.tab.name : "";
   let tagTouched = !!f.tag, calOn = isNew ? !order : !!f.cal;
+  const ci = Object.assign({ on: false, before: 30, after: 0, cedli: false }, (e && e.ciSet) || {});
   const P = $("evPage");
   const qEditor = () => (f.form || []).map((q, i) => `<div class="qed"><input data-ql="${i}" value="${esc(q.label)}" placeholder="Question, e.g. Dietary needs">
       <div class="row2"><select data-qty="${i}">${Object.keys(QT_LABEL).map(k => `<option value="${k}"${q.type === k ? " selected" : ""}>${QT_LABEL[k]}</option>`).join("")}</select>
@@ -1381,6 +1608,7 @@ function openBuilder(e, kindNew) {
           <div class="swr"><span>Event album</span><button class="sw${f.album ? " on" : ""}" data-bsw="album"></button></div>
           ${f.album ? `<p style="margin:0">${f.see === "invitees" ? "The invitees and the core team can add photos." : f.see === "groups" ? (f.act === "rsvp" ? "Everyone in those groups can add photos." : "Everyone in those groups can add photos.") : "Only the core team can add photos."} Everyone can view them.</p>` : ""}
           <label>Tag (must include the year)</label><input id="bTag" value="${esc(f.tag)}" placeholder="e.g. NovAnniversaryLunch2026" autocapitalize="none"></div>
+        ${ciBuilderCard(ci)}
         <div class="card" style="text-align:left"><div class="swr"><span>Show in EXO Calendar of Events</span>${!isNew && e.cal ? `<span class="muted" style="font-size:13px">Linked</span>` : `<button class="sw${calOn ? " on" : ""}" data-bsw="cal"></button>`}</div></div>`}
         ${err ? `<div class="card ferr" style="text-align:left">${esc(err)}</div>` : ""}
       </div>
@@ -1415,6 +1643,7 @@ function openBuilder(e, kindNew) {
     if ($("bAmt")) f.pay.amount = +$("bAmt").value || 0;
     if ($("bPay")) f.pay.details = $("bPay").value.trim();
     if ($("bTab")) tabName = $("bTab").value.trim();
+    if ($("ciB")) { ci.before = +$("ciB").value; ci.after = +$("ciA").value; }
     P.querySelectorAll("[data-ql]").forEach(x => { const q = f.form[+x.dataset.ql]; if (q) q.label = x.value.trim(); });
     P.querySelectorAll("[data-qty]").forEach(x => { const q = f.form[+x.dataset.qty]; if (q) q.type = x.value; });
     P.querySelectorAll("[data-qr]").forEach(x => { const q = f.form[+x.dataset.qr]; if (q) q.required = x.checked; });
@@ -1427,6 +1656,10 @@ function openBuilder(e, kindNew) {
     if (b.dataset.bclose !== undefined) return e ? openEvent(e.id) : closeEvent();
     if (b.dataset.bsw) { grab(); if (b.dataset.bsw === "cal") calOn = !calOn; else if (b.dataset.bsw === "pay") f.pay.on = !f.pay.on; else f[b.dataset.bsw] = !f[b.dataset.bsw]; return draw(); }
     if (b.dataset.bact) { grab(); f.act = b.dataset.bact; if (f.act === "rsvp" && !dlD) { const d = new Date(new Date(date + "T12:00:00+08:00").getTime() - 2 * 864e5); dlD = sgDateStr(d.toISOString()); } return draw(); }
+    if (b.dataset.bci) { grab(); const k = b.dataset.bci; ci[k] = !ci[k];
+      if (k === "on" && ci.on && !e && /\bcedli\b/i.test(f.title)) Object.assign(ci, { cedli: true, before: 30, after: 30 });
+      if (k === "cedli" && ci.cedli && !ci.after) ci.after = 30;
+      return draw(); }
     if (b.dataset.bcore) { grab(); f.coreAll = b.dataset.bcore === "yes"; return draw(); }
     if (b.dataset.bsee) {
       grab(); f.see = b.dataset.bsee;
@@ -1471,7 +1704,8 @@ function openBuilder(e, kindNew) {
       b.disabled = true; b.innerHTML = LOADING;
       call("eventsave", { event: { id: e ? e.id : "", kind: order ? "order" : "event", act: order ? "order" : f.act, title: f.title, start, end, allDay: !order && f.allDay, venue: order ? "" : f.venue, note: f.note,
         see: f.see, groups: f.groups, people: f.people, rule: f.rule || null, coreAll: rsvp ? f.coreAll === true : false, album: !order && f.album, tag: order ? "" : f.tag, cal: !order && calOn,
-        deadline, form: rsvp ? f.form : [], max: f.max || 0, pay: rsvp ? f.pay : { on: false }, finexisClose: order && finD ? `${finD}T23:59:00+08:00` : "", tabName } })
+        deadline, form: rsvp ? f.form : [], max: f.max || 0, pay: rsvp ? f.pay : { on: false }, finexisClose: order && finD ? `${finD}T23:59:00+08:00` : "", tabName,
+        ci: order ? undefined : { on: ci.on, before: ci.before, after: ci.after, cedli: ci.cedli } } })
         .then(r => {
           if (!r.ok) { return draw({ tag_year: "The tag needs the year.", tag_taken: "That tag is already used by another event. Please change it.", tag_missing: "Please add a tag for the album.", title: "Please add a title.", date: "Please pick a date.",
             deadline: "Please set when it closes.", end_before_start: "The end is before the start. For an overnight event, change the End date.", form: "Each choice question needs its choices.", finexis: "Please set when the finexis order closes." }[r.error] || "Couldn't save. Try again."); }
@@ -2641,7 +2875,7 @@ const RESOLVE = new URLSearchParams(location.search).get("resolve");
 if (RESOLVE) resolvePage(RESOLVE); else openApp();
 
 // ---- update checker: open copies (Home Screen app / old tab) move to the latest published version ----
-const XV_BUILD = "ff3c27c7f7";
+const XV_BUILD = "94f1c6f235";
 const UPD = { last: 0, ready: "" };
 (() => { const q = new URLSearchParams(location.search); if (!q.has("xvv")) return; q.delete("xvv"); const s = q.toString();
   try { history.replaceState(history.state, "", location.pathname + (s ? "?" + s : "") + location.hash); } catch (e) {} })();
