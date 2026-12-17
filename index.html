@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="xv-build" content="28564d82e6">
+<meta name="xv-build" content="179aa3bc3d">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#15161f">
 <meta name="apple-mobile-web-app-title" content="Xverse">
@@ -98,7 +98,7 @@ main{max-width:640px;margin:0 auto;padding:14px}
 .wstars{position:absolute;inset:0;pointer-events:none}
 .wstars i{position:absolute;border-radius:50%;background:#fff;opacity:var(--o);animation:wtw var(--d) ease-in-out var(--dl) infinite}
 @keyframes wtw{0%,100%{opacity:var(--o)}50%{opacity:calc(var(--o) * .25)}}
-.wglow{position:absolute;inset:-22%;border-radius:50%;background:radial-gradient(closest-side,var(--gc) 0%,transparent 100%);opacity:.55;filter:blur(24px);pointer-events:none}
+.wglow{position:absolute;inset:-28%;border-radius:50%;background:radial-gradient(closest-side,var(--gc) 45%,transparent 100%);opacity:.42;filter:blur(40px);pointer-events:none}
 .wss.idle{cursor:none}
 .wslide{position:absolute;inset:0;display:flex;align-items:center;gap:4.5vw;padding:6vh 6vw;opacity:0;transition:opacity .9s ease}
 .wslide.on{opacity:1}.wslide.out{transition:opacity .6s ease}.wslide.R{flex-direction:row-reverse}
@@ -3339,7 +3339,7 @@ const RESOLVE = new URLSearchParams(location.search).get("resolve");
 if (RESOLVE) resolvePage(RESOLVE); else openApp();
 
 // ---- update checker: open copies (Home Screen app / old tab) move to the latest published version ----
-const XV_BUILD = "28564d82e6";
+const XV_BUILD = "179aa3bc3d";
 const UPD = { last: 0, ready: "" };
 (() => { const q = new URLSearchParams(location.search); if (!q.has("xvv")) return; q.delete("xvv"); const s = q.toString();
   try { history.replaceState(history.state, "", location.pathname + (s ? "?" + s : "") + location.hash); } catch (e) {} })();
