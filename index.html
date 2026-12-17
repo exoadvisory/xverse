@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="xv-build" content="94f1c6f235">
+<meta name="xv-build" content="3ccfdf2c79">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#15161f">
 <meta name="apple-mobile-web-app-title" content="Xverse">
@@ -290,6 +290,10 @@ details.more2 summary{cursor:pointer;color:var(--muted);font-size:13px;font-weig
 .matte .over{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;background:rgba(246,243,238,.55)}
 .matte .over h3{margin:6px 0 4px}.matte .over p{color:var(--muted);font-size:14px;margin:0 0 14px}
 .prevbar{background:#2f3240;color:#fff;text-align:center;font-size:13px;font-weight:600;padding:8px}
+.gitem .gx{color:var(--muted);font-size:12px;line-height:1.35}.gpick{padding:2px 0 10px 12px;border-left:3px solid #f3ede2;margin:0 0 6px}.gpick label{margin:8px 0 4px}
+.gsum{margin-top:10px}.gsum>b{display:block;margin-bottom:2px}.gtot{border-top:1px solid var(--line);margin-top:6px}.gnote{margin:10px 0 0;padding:10px 12px;background:#fbf1ec;border-radius:12px;color:var(--ink);line-height:1.5}
+.gcons{display:flex;gap:10px;align-items:flex-start;text-align:left;border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px 12px;margin-top:12px;font:inherit;font-size:13px;line-height:1.45;color:var(--ink);cursor:pointer;width:100%}
+.gcons i{flex:none;width:20px;height:20px;border-radius:6px;border:2px solid #cfc6b8;margin-top:1px}.gcons.on i{background:var(--rose2);border-color:var(--rose2)}.gcons.on i::after{content:"✓";color:#fff;font-style:normal;font-weight:800;font-size:13px;display:block;text-align:center;line-height:16px}
 .consent{font-size:12.5px;color:var(--muted);text-align:center;margin:0 0 6px;line-height:1.4}
 .years{display:flex;gap:8px;overflow-x:auto;margin:2px 0 12px}
 .memyc{display:block;width:100%;text-align:left;border:0;border-radius:16px;padding:16px;margin-bottom:12px;color:#fff;cursor:pointer;background:linear-gradient(135deg,#2a2d3d,#6b4f5c 70%,#b8766d);font:inherit}
@@ -1281,7 +1285,8 @@ function openEvent(id, opt) {
     e.ext ? { ext: Object.assign({}, e.ext, { needName: false, rate: "Normal", paid: false }), pay: Object.assign({}, e.pay, { amount: e.ext.newAmount || e.pay.amount }) } : {});
   const asked = e.act === "rsvp" || order;
   const canFill = core && (e.fill || []).length > 0;
-  const rb = asked && (e.aud !== false || S.preview || canFill) ? respondBlock(re) : null;
+  const rb = asked && (e.aud !== false || S.preview || canFill) ? (e.gift ? giftBlock(re) : respondBlock(re)) : null;
+  if (rb && e.gift) rb.bar = () => giftBar(re, rb);
   const P = $("evPage");
   // once RSVP has closed or the event has started, the album matters most: it moves up under the event details
   const late = e.closed || Date.now() >= ms(e.start);
@@ -1307,7 +1312,7 @@ function openEvent(id, opt) {
       ${core ? `<div class="card" style="text-align:left"><b>Manage event</b><p style="margin:6px 0 0">${order ? "Orders aren't added to the calendar." : e.cal ? "Linked with the EXO Calendar of Events." : "Not in the EXO Calendar of Events."}${e.recurring ? " Repeating entry: edit its date in the calendar." : ""}</p>
         <div class="btns" style="justify-content:flex-start"><button class="btn ghost" data-evedit>Edit</button><button class="btn ghost" data-evprev>Preview as FC</button>${e.status === "cancelled" ? `<button class="btn ghost" data-evundo>Restore</button>` : `<button class="btn ghost" data-evcancel style="color:var(--bad)">Cancel</button>`}</div></div>` : ""}
     </div>
-    ${rb ? respondBar(re, rb.st) : e.canUpload && e.album && e.status !== "cancelled" ? `<div class="evbar"><button class="btn rose" data-evadd>Add photos to this event</button></div>` : ""}`;
+    ${rb ? (rb.bar ? rb.bar() : respondBar(re, rb.st)) : e.canUpload && e.album && e.status !== "cancelled" ? `<div class="evbar"><button class="btn rose" data-evadd>Add photos to this event</button></div>` : ""}`;
   P.innerHTML = page();
   P.hidden = false; P.scrollTop = 0; document.body.style.overflow = "hidden";
   const thumbsIn = () => P.querySelectorAll("[data-evph]").forEach(b => {
@@ -1330,7 +1335,7 @@ function openEvent(id, opt) {
     el.innerHTML = `Checked in <b>${n}</b> · Not yet <b>${r.rows.length - n}</b><br><small style="color:var(--muted)">Check-in ${Date.now() < ms(r.from) ? "opens " + esc(ciOpensText(r.from)) : r.open ? "open until " + esc(ciTime(r.to)) : "closed"}</small>`;
   }).catch(() => { const el = $("ciSum"); if (el) el.textContent = "Couldn't load. Tap Attendance list."; });
   // keep the page fresh but don't jump: only the answer area and the bottom bar redraw
-  const redraw = () => { const A = $("rsArea"); if (A) A.innerHTML = rb.html(); const bar = P.querySelector(".evbar"); if (bar) bar.outerHTML = respondBar(re, rb.st); else if (rb) P.insertAdjacentHTML("beforeend", respondBar(e, rb.st)); };
+  const redraw = () => { const A = $("rsArea"); if (A) A.innerHTML = rb.html(); const B = () => rb.bar ? rb.bar() : respondBar(re, rb.st); const bar = P.querySelector(".evbar"); if (bar) { const h = B(); if (h) bar.outerHTML = h; else bar.remove(); } else if (rb) P.insertAdjacentHTML("beforeend", B()); };
   P.onclick = ev => {
     const b = ev.target.closest("button"); if (!b) return;
     if (b.dataset.evclose !== undefined) { S.preview = false; return closeEvent(); }
@@ -1357,7 +1362,7 @@ function openEvent(id, opt) {
         .catch(() => toast("Couldn't save. Try again"));
     }
   };
-  if (rb) wireRespond(re, rb, redraw);
+  if (rb) (e.gift ? wireGift : wireRespond)(re, rb, redraw);
 }
 /* ---------- check-in / attendance ----------
  * CEDLI: 4-digit code from the core team's screen (new every minute), In-person / Zoom, core remarks.
@@ -1597,8 +1602,8 @@ function openBuilder(e, kindNew) {
         <div class="card" style="text-align:left"><b>3 · ${order ? "Order form" : "What people do"}</b>
           ${order ? "" : `<div class="seg2" style="margin-top:8px"><button data-bact="fyi" class="${f.act === "fyi" ? "on" : ""}">FYI</button><button data-bact="rsvp" class="${f.act === "rsvp" ? "on" : ""}">RSVP</button></div>`}
           ${rsvp ? `<label>${order ? "Team order closes" : "RSVP closes"}</label><div class="two"><div>${pick("dlDate", "date", dlD)}</div><div>${pick("dlTime", "time", dlT)}</div></div>
-            <label>${order ? "Order items & questions" : "Extra questions (shown after “Going”)"}</label>${qEditor()}<button class="calbtn" data-qadd>+ Add question</button>
-            ${order || (f.form || []).some(q => q.type === "items") ? `<label>Max quantity per person (optional)</label><input id="bMax" type="number" inputmode="numeric" min="0" value="${f.max || ""}" placeholder="No limit">` : ""}
+            ${f.gift ? `<p style="margin:10px 0 0">Gift order: items, prices, delivery fees and dates come from the private collation sheet (Products and Settings tabs).</p>` : `<label>${order ? "Order items & questions" : "Extra questions (shown after “Going”)"}</label>${qEditor()}<button class="calbtn" data-qadd>+ Add question</button>`}
+            ${!f.gift && (order || (f.form || []).some(q => q.type === "items")) ? `<label>Max quantity per person (optional)</label><input id="bMax" type="number" inputmode="numeric" min="0" value="${f.max || ""}" placeholder="No limit">` : ""}
             <div class="swr" style="margin-top:10px"><span>Payment proof</span><button class="sw${f.pay.on ? " on" : ""}" data-bsw="pay"></button></div>
             ${f.pay.on ? `${order ? "" : `<label>Amount per person ($, besides any priced choices)</label><input id="bAmt" type="number" inputmode="decimal" min="0" step="0.01" value="${f.pay.amount || ""}">`}
               <label>How to pay</label><input id="bPay" value="${esc(f.pay.details || "")}" maxlength="300" placeholder="e.g. PayNow to 9123 4567 (EXO)">
@@ -1694,7 +1699,7 @@ function openBuilder(e, kindNew) {
       if (rsvp && !dlD) return draw(order ? "Please set when the team order closes." : "Please set when the RSVP closes.");
       const badQ = f.form.find(q => ["single", "multi", "items"].includes(q.type) && !q.options.length);
       if (badQ) return draw(`"${badQ.label}" needs its choices (one per line).`);
-      if (order && !f.form.some(q => q.type === "items")) return draw("An order needs at least one “Items × quantity” question.");
+      if (order && !f.gift && !f.form.some(q => q.type === "items")) return draw("An order needs at least one “Items × quantity” question.");
       if (order && f.pay.on && !finD) return draw("Please set when the finexis order closes, so screenshots can be cleared after.");
       const deadline = rsvp ? `${dlD}T${dlT || "23:59"}:00+08:00` : "";
       const start = order ? deadline : f.allDay ? `${date}T00:00:00+08:00` : `${date}T${t1}:00+08:00`;
@@ -1993,6 +1998,290 @@ function wireRespond(e, rb, redraw) {
   P.addEventListener("click", onClick); P.addEventListener("input", onInput); P.addEventListener("change", onChange);
   P._rs = { c: onClick, i: onInput, h: onChange };
 }
+// ----- gift orders (CNY client gifts): gift types → recipients → summary & payment -----
+// Prices and the pooled delivery rule mirror the server's giftCalc_ (the server's total is the one that counts).
+function giftCalc(cat, order) {
+  const by = {}; cat.items.forEach(i => by[i.c] = i);
+  const types = {}; (order.types || []).forEach(t => types[t.id] = t);
+  const lines = r => { const s = r.t ? types[r.t] : r; return s ? { it: s.it || {}, pk: s.pk || {} } : { it: {}, pk: {} }; };
+  const qty = {};
+  (order.recips || []).forEach(r => { const l = lines(r); Object.keys(l.it).forEach(c => { if (by[c]) qty[c] = (qty[c] || 0) + l.it[c]; }); });
+  const unit = c => by[c].p2 && qty[c] >= 2 ? by[c].p2 : by[c].p;
+  const V = {};
+  Object.keys(cat.vendors).forEach(v => V[v] = { items: 0, locs: {}, nLoc: 0, free: 0, paidLoc: 0, fee: 0 });
+  const per = (order.recips || []).map(r => {
+    const l = lines(r); let cost = 0;
+    Object.keys(l.it).forEach(c => { const it = by[c]; if (!it) return; const a = unit(c) * l.it[c]; cost += a; V[it.v].items += a; V[it.v].locs[(r.me ? "ME" : String(r.pc) + "|" + String(r.u || "").toUpperCase().replace(/[^A-Z0-9]/g, "")) + "|" + r.d] = 1; });
+    return Math.round(cost * 100) / 100;
+  });
+  let items = 0, fees = 0;
+  Object.keys(V).forEach(v => {
+    const x = V[v], rule = cat.vendors[v];
+    x.items = Math.round(x.items * 100) / 100; x.nLoc = Object.keys(x.locs).length;
+    x.free = rule.per > 0 ? Math.min(x.nLoc, Math.floor(x.items / rule.per + 1e-9)) : x.nLoc;
+    x.paidLoc = x.nLoc - x.free; x.fee = Math.round(x.paidLoc * rule.fee * 100) / 100;
+    items += x.items; fees += x.fee;
+  });
+  return { V, per, items: Math.round(items * 100) / 100, fees: Math.round(fees * 100) / 100, total: Math.round((items + fees) * 100) / 100 };
+}
+const gDay = d => { const t = new Date(d + "T12:00:00+08:00"); return t.toLocaleDateString("en-SG", { weekday: "short", day: "numeric", month: "short", timeZone: "Asia/Singapore" }); };
+const gId = () => "t" + Math.random().toString(36).slice(2, 8);
+const gEmptyOrder = () => ({ types: [], recips: [], my: { a: "", u: "", pc: "", ph: "" }, consent: false });
+function giftBlock(e) {
+  const G = e.gift || {}, cat = G.cat;
+  const fromMine = m => { const o = JSON.parse(JSON.stringify((m && m.order) || gEmptyOrder())); o.my = o.my || { a: "", u: "", pc: "", ph: "" }; o.consent = false; o.recips.forEach(r => { r.it = r.it || {}; r.pk = r.pk || {}; }); return o; };
+  const GM = S.preview ? null : G.mine;
+  const st = { o: fromMine(GM), M: GM || null, edit: null, file: null, who: "", tab: "", q: "", gift: true };
+  const canFill = S.me && S.me.core && !S.preview && (e.fill || []).length > 0, myA = (S.me && S.me.alias) || "me";
+  st.need = canFill && e.aud === false;
+  const DK = "xv-gift-" + e.id;
+  if (!S.preview) { try { const d = JSON.parse(localStorage.getItem(DK) || "null"); if (d && d.o && (!st.M || !st.M.at || d.at > Date.parse(st.M.at))) { st.o = d.o; st.draft = true; } } catch (x) {} }
+  st.keep = () => { if (S.preview || st.who) return; try { localStorage.setItem(DK, JSON.stringify({ at: Date.now(), o: st.o })); } catch (x) {} };
+  st.drop = () => { try { localStorage.removeItem(DK); } catch (x) {} };
+  const by = {}; (cat ? cat.items : []).forEach(i => by[i.c] = i);
+  const vName = v => cat.vendors[v] ? cat.vendors[v].name : v;
+  const itemsText = (it, pk) => Object.keys(it || {}).filter(c => by[c]).map(c => `${it[c]} × ${by[c].n}${(pk || {})[c] && pk[c].length ? ` <small>(${pk[c].map(p => esc((by[p] || {}).n || p)).join(", ")})</small>` : ""}`).join("<br>");
+  const costOf = (it) => Object.keys(it || {}).reduce((s, c) => s + (by[c] ? by[c].p * it[c] : 0), 0);
+  // the item picker (a gift type, or a recipient's custom items)
+  const picker = (x, locked) => {
+    const vs = Object.keys(cat.vendors); if (!st.tab) st.tab = vs[0];
+    const q = st.q.trim().toLowerCase();
+    const list = cat.items.filter(i => i.v === st.tab && !/choice only/i.test(i.note) && (!q || (i.n + " " + i.x).toLowerCase().includes(q)));
+    const n = Object.values(x.it).reduce((s, k) => s + k, 0);
+    let h = `<p style="margin:8px 0 0;color:var(--ink)"><b>${n} item${n === 1 ? "" : "s"}</b>${n ? " · " + money(costOf(x.it)) : ""}</p>
+      <div class="seg2" style="margin-top:10px">${vs.map(v => `<button class="${st.tab === v ? "on" : ""}" data-gtab="${v}">${esc(vName(v))}</button>`).join("")}</div>
+      <input data-gq value="${esc(st.q)}" placeholder="Search items" style="margin-top:10px">`;
+    h += list.map(i => { const k = x.it[i.c] || 0; return `<div class="qty gitem"><span>${esc(i.n)} <small>${money(i.p)}${i.p2 ? ` (2 or more: ${money(i.p2)} each)` : ""}${i.al ? " · 🍷 contains alcohol" : ""}</small>${i.x ? `<br><small class="gx">${esc(i.x)}</small>` : ""}</span>
+      <span class="st"><button data-gi="${i.c}" data-d="-1"${!k || locked ? " disabled" : ""}>−</button><b>${k}</b><button data-gi="${i.c}" data-d="1"${locked ? " disabled" : ""}>+</button></span></div>
+      ${k && i.ch.length ? pickRows(x, i) : ""}`; }).join("") || `<p style="margin:10px 0 0">No items found.</p>`;
+    return h;
+  };
+  const pickRows = (x, i) => {
+    const cur = x.pk[i.c] || []; let k = 0, h = `<div class="gpick">`;
+    i.ch.forEach(s => { for (let j = 0; j < s.k; j++, k++) {
+      const opts = cat.items.filter(p => s.g.includes(p.g));
+      h += `<label>${esc(s.n || "Your choice")}${s.k > 1 ? " " + (j + 1) : ""}</label><select data-gp="${i.c}" data-k="${k}"><option value="">Choose…</option>${opts.map(p => `<option value="${p.c}"${cur[k] === p.c ? " selected" : ""}>${esc(p.n)}</option>`).join("")}</select>`;
+    } });
+    return h + `</div>`;
+  };
+  const slotsOf = c => by[c].ch.reduce((s, x) => s + x.k, 0);
+  const picksOk = x => Object.keys(x.it).every(c => !by[c] || !by[c].ch.length || ((x.pk[c] || []).filter(Boolean).length === slotsOf(c)));
+  const typeName = id => ((st.o.types.find(t => t.id === id) || {}).n) || "";
+  const html = () => {
+    if (!cat) return `<div class="card"><p style="margin:0">${G.error ? "Couldn't load the gift list. Please try again later." : "Loading…"}</p></div>`;
+    const locked = e.closed || e.status === "cancelled";
+    let h = "";
+    if (canFill && !st.edit) {
+      h += `<div class="card fm" style="text-align:left"><b>Answering for</b><select data-rfor>${st.need ? `<option value=""${st.who ? "" : " selected"} disabled>Choose who you're answering for</option>` : `<option value="">Me (${esc(myA)})</option>`}
+        ${e.fill.filter(p => p.n !== S.me.name).map(p => `<option value="${esc(p.n)}"${st.who === p.n ? " selected" : ""}>${esc(p.a)}</option>`).join("")}</select></div>`;
+      if (st.loading) return h + `<p style="text-align:center;margin:0 0 14px">Loading…</p>`;
+      if (st.need && !st.who) return h;
+    }
+    // --- editing a gift type ---
+    if (st.edit && st.edit.k === "type") {
+      const t = st.edit.x;
+      return h + `<div class="card fm qcard" style="text-align:left"><b>${st.edit.i < 0 ? "New gift type" : "Edit gift type"}</b>
+        <label>Name</label><input data-gtn value="${esc(t.n)}" maxlength="60" placeholder="e.g. Festive Classic">
+        <label>Items</label>${picker(t, locked)}</div>
+        <div class="btns" style="margin:0 0 14px"><button class="btn ghost" data-gcancel>Cancel</button><button class="btn rose" data-gok>Save gift type</button></div>`;
+    }
+    // --- editing a recipient ---
+    if (st.edit && st.edit.k === "rec") {
+      const r = st.edit.x, prev = st.o.recips.filter((x, i) => i !== st.edit.i && !x.me && x.a).slice(-1)[0];
+      return h + `<div class="card fm qcard" style="text-align:left"><b>${st.edit.i < 0 ? "Add recipient" : "Edit recipient"}</b>
+        <label>Recipient name</label><input data-gr="n" value="${esc(r.n)}" maxlength="80">
+        <label>Phone</label><input data-gr="ph" value="${esc(r.ph)}" maxlength="20" inputmode="tel" placeholder="${r.me ? "Optional" : "For the delivery"}">
+        <label>Gift type</label><select data-grt><option value="">Custom items</option>${st.o.types.map(t => `<option value="${t.id}"${r.t === t.id ? " selected" : ""}>${esc(t.n)}</option>`).join("")}</select>
+        ${r.t ? `<p style="margin:6px 0 0"><small>${itemsText((st.o.types.find(t => t.id === r.t) || {}).it, (st.o.types.find(t => t.id === r.t) || {}).pk)}</small></p>` : picker(r, locked)}
+        <label>Deliver to</label><div class="seg2"><button class="${r.me ? "" : "on"}" data-gme="0">This address</button><button class="${r.me ? "on" : ""}" data-gme="1">Deliver to me</button></div>
+        ${r.me ? `<p style="margin:6px 0 0">We deliver to you, and you pass the gift to your client.</p>` : `
+          ${prev && !r.a ? `<button class="calbtn" data-gsame>Same address as ${esc(prev.n)}</button>` : ""}
+          <label>Address</label><input data-gr="a" value="${esc(r.a)}" maxlength="200" placeholder="Block / street">
+          <div class="two"><div><label>Unit</label><input data-gr="u" value="${esc(r.u)}" maxlength="20" placeholder="#01-23"></div><div><label>Postal code</label><input data-gr="pc" value="${esc(r.pc)}" maxlength="6" inputmode="numeric"></div></div>
+          <div class="swr" style="margin-top:8px"><span style="font-size:13.5px">Sentosa, MBS, Changi Airport or Tuas address? Tick here:<br><small style="color:var(--muted)">vendor may add a surcharge, EXO will confirm with you.</small></span><button class="sw${r.s ? " on" : ""}" data-gsur></button></div>`}
+        <label>Preferred delivery date</label><select data-gr="d"><option value="">Choose a date</option>${cat.dates.map(d => `<option value="${d}"${r.d === d ? " selected" : ""}>${esc(gDay(d))}</option>`).join("")}</select>
+        ${cat.card ? `<label>Card message (optional)</label><textarea data-gr="m">${esc(r.m)}</textarea>` : ""}</div>
+        <div class="btns" style="margin:0 0 14px"><button class="btn ghost" data-gcancel>Cancel</button><button class="btn rose" data-gok>Save recipient</button></div>`;
+    }
+    const M = st.who ? st.m : st.M, calc = giftCalc(cat, st.o);
+    h += `<div class="card" style="text-align:left"><b>${st.who ? esc(((e.fill || []).find(p => p.n === st.who) || {}).a || "") + "'s order" : M && M.status === "ordered" ? "Your order" : "Place your order"}</b><p style="margin:2px 0 0">${locked ? "Orders closed" : "Closes " + esc(closesText(e))}</p>${st.draft && !st.who ? `<p style="margin:6px 0 0;color:var(--rose2);font-weight:600">You have unsaved changes on this phone.</p>` : ""}</div>`;
+    // step 1
+    h += `<div class="card" style="text-align:left"><b>Step 1 · My gift types</b>
+      <p style="margin:4px 0 0">Create a gift type for each kind of gift you send,<br>e.g. "Festive Classic" or "Something Sweet".</p><p style="margin:4px 0 0">Then pick one for each client in step 2.</p>
+      ${st.o.types.map((t, i) => `<div class="rrow" style="align-items:flex-start"><span><b>${esc(t.n)}</b><br><small>${itemsText(t.it, t.pk)}</small></span><span style="white-space:nowrap">${money(costOf(t.it))}${locked ? "" : `<br><button class="linkbtn" data-gte="${i}">Edit</button> · <button class="linkbtn" data-gtx="${i}" style="color:var(--bad)">Remove</button>`}</span></div>`).join("")}
+      ${locked ? "" : `<button class="calbtn" data-gtadd>+ New gift type</button>`}</div>`;
+    // step 2
+    const anyMe = st.o.recips.some(r => r.me);
+    h += `<div class="card" style="text-align:left"><b>Step 2 · Recipients${st.o.recips.length ? " (" + st.o.recips.length + ")" : ""}</b>
+      ${st.o.recips.map((r, i) => `<div class="rrow" style="align-items:flex-start"><span><b>${esc(r.n)}</b> · ${esc(r.t ? typeName(r.t) : "Custom items")}<br><small>${esc(r.me ? "Deliver to me" : [r.a, r.u, r.pc].filter(Boolean).join(" "))} · ${esc(r.d ? gDay(r.d) : "no date")}</small></span><span style="white-space:nowrap">${money(calc.per[i] || 0)}${locked ? "" : `<br><button class="linkbtn" data-gre="${i}">Edit</button> · <button class="linkbtn" data-grx="${i}" style="color:var(--bad)">Remove</button>`}</span></div>`).join("")}
+      ${locked ? "" : `<button class="calbtn" data-gradd>+ Add recipient</button>`}</div>`;
+    if (anyMe) h += `<div class="card fm" style="text-align:left"><b>Your delivery address</b><p style="margin:2px 0 0">For the gifts marked "Deliver to me".</p>
+      <label>Address</label><input data-gmy="a" value="${esc(st.o.my.a)}" maxlength="200"${locked ? " disabled" : ""}>
+      <div class="two"><div><label>Unit</label><input data-gmy="u" value="${esc(st.o.my.u)}" maxlength="20"${locked ? " disabled" : ""}></div><div><label>Postal code</label><input data-gmy="pc" value="${esc(st.o.my.pc)}" maxlength="6" inputmode="numeric"${locked ? " disabled" : ""}></div></div>
+      <label>Your phone</label><input data-gmy="ph" value="${esc(st.o.my.ph)}" maxlength="20" inputmode="tel"${locked ? " disabled" : ""}></div>`;
+    // step 3
+    const vs = Object.keys(cat.vendors).filter(v => calc.V[v].items > 0);
+    h += `<div class="card" style="text-align:left"><b>Step 3 · Summary & payment</b>
+      ${vs.length ? vs.map(v => { const x = calc.V[v], R = cat.vendors[v]; return `<div class="gsum"><b>${esc(R.name)}</b><div class="rrow"><span>Items</span><span>${money(x.items)}</span></div>
+        <div class="rrow"><span>Delivery: ${x.nLoc} address${x.nLoc === 1 ? "" : "es"}, ${x.free} free<br><small>1 free per ${money(R.per)} spent${x.paidLoc ? ` · ${x.paidLoc} × ${money(R.fee)}` : ""}</small></span><span>${money(x.fee)}</span></div></div>`; }).join("")
+        + `<div class="rrow gtot"><b>Total to pay EXO</b><b>${money(calc.total)}</b></div>` : `<p style="margin:6px 0 0">Add your recipients to see the total.</p>`}`;
+    const paid = M ? M.paid || 0 : 0;
+    if (M && M.status === "ordered" && paid > 0) {
+      const d = Math.round((calc.total - paid) * 100) / 100;
+      h += d > 0 ? `<p class="gnote">Your new total is ${money(calc.total)}.<br>You've paid ${money(paid)}.<br>Please top up <b>${money(d)}</b> and upload the new screenshot.</p>`
+        : d < 0 ? `<p class="gnote">Your new total is ${money(calc.total)}.<br>You've paid ${money(paid)}.<br>We'll refund <b>${money(-d)}</b> after the order closes.</p>`
+        : `<p style="margin:8px 0 0;color:#2f8f6b;font-weight:600">Paid ✓</p>`;
+    }
+    if (!locked) h += `<button class="gcons${st.o.consent ? " on" : ""}" data-gcons><i></i><span>I confirm my clients agreed to share their name, phone and address for this delivery.<br>EXO uses them only for this order and deletes them 30 days after delivery.</span></button>`;
+    if (e.pay && !locked) {
+      h += `<p style="margin:10px 0 0;color:var(--ink)">${esc(e.pay.details || "")}</p>${(m => m ? `<button class="calbtn" data-cpy="${m[0].replace(/\s/g, "")}">Copy PayNow number ${esc(m[0])}</button>` : "")(String(e.pay.details || "").match(/\d{4}\s?\d{4}/))}
+        <button class="calbtn" data-pf>${st.file ? "Screenshot ready: " + esc(st.file.name) : M && M.proofs ? "+ Add another payment screenshot" : "+ Add payment screenshot"}</button><input type="file" id="pfIn" accept="image/*,application/pdf" hidden>
+        ${M && M.proofs ? `<p style="margin:6px 0 0;color:#2f8f6b;font-weight:600">${M.proofs} screenshot${M.proofs === 1 ? "" : "s"} received ✓</p>` : ""}`;
+    }
+    return h + `</div>`;
+  };
+  return { st, html, calc: () => giftCalc(cat, st.o), picksOk, by };
+}
+function giftBar(e, rb) {
+  const st = rb.st;
+  if (e.closed || e.status === "cancelled" || !e.gift || !e.gift.cat) return "";
+  if (st.need && !st.who) return "";
+  if (st.edit) return "";
+  if (S.preview) return `<div class="evbar"><button class="btn ghost" disabled>Preview only · answers aren't saved</button></div>`;
+  const M = st.who ? st.m : st.M, t = rb.calc().total, forA = st.who ? ((e.fill || []).find(p => p.n === st.who) || {}).a : "";
+  return `<div class="evbar" style="flex-direction:column;align-items:stretch">${st.o.recips.length ? `<div style="text-align:center;font-size:13px;color:var(--muted)">Total <b style="color:var(--ink)">${money(t)}</b></div>` : ""}<button class="btn rose" data-gsave>${forA ? "Save order for " + esc(forA) : M && M.status === "ordered" ? "Update order" : "Submit order"}</button></div>`;
+}
+async function giftSendProof(e, file, forName) {
+  const fx = forName ? { for: forName } : {};
+  const r = await call("proofstart", Object.assign({ id: e.id, mime: file.type || "image/jpeg", size: file.size }, fx));
+  if (!r.ok) throw new Error(r.error);
+  await new Promise((ok, no) => {
+    const x = new XMLHttpRequest(); x.open("PUT", r.url); x.setRequestHeader("Content-Range", `bytes 0-${file.size - 1}/${file.size}`);
+    x.onload = () => (x.status === 200 || x.status === 201) ? ok() : no(new Error("drive_" + x.status)); x.onerror = () => no(new Error("network")); x.send(file);
+  });
+  const d = await call("proofdone", Object.assign({ uploadId: r.uploadId, id: e.id }, fx));
+  if (!d.ok) throw new Error(d.error);
+  return d;
+}
+const GIFT_ERR = { gift_consent: "Please tick the consent box in step 3", gift_no_recipients: "Please add at least one recipient", gift_name: "Please add the recipient's name",
+  gift_phone: "Please add a valid phone number", gift_address: "Please add the address", gift_postal: "Please add a 6-digit postal code", gift_date: "Please choose a delivery date",
+  gift_type: "Please choose a gift type", gift_empty: "Please pick at least one item", gift_picks: "Please make all the choices for the gift set", gift_type_name: "Please name the gift type",
+  gift_my_address: "Please add your delivery address and phone (for \"Deliver to me\")", gift_qty: "Max 99 of an item", gift_too_many: "Max 300 recipients", gift_choice_only: "That item comes with The Imperial Treasure Chest only",
+  closed: "Sorry, orders have closed", not_invited: "You're not on the list for this order" };
+function wireGift(e, rb, redraw) {
+  unwireRespond();
+  const P = $("evPage"), st = rb.st, o = () => st.o;
+  const changed = () => { st.keep(); redraw(); };
+  const onClick = async ev => {
+    const b = ev.target.closest("button"); if (!b || b.disabled) return;
+    const D = b.dataset;
+    if (D.gtab) { st.tab = D.gtab; st.q = ""; return redraw(); }
+    if (D.gi) { const x = st.edit.x, k = Math.max(0, Math.min(99, (x.it[D.gi] || 0) + +D.d)); if (k) x.it[D.gi] = k; else { delete x.it[D.gi]; delete x.pk[D.gi]; } return redraw(); }
+    if (D.gtadd !== undefined) { st.edit = { k: "type", i: -1, x: { id: gId(), n: "", it: {}, pk: {} } }; st.q = ""; redraw(); return P.querySelector("#rsArea").scrollIntoView({ block: "start" }); }
+    if (D.gte !== undefined) { st.edit = { k: "type", i: +D.gte, x: JSON.parse(JSON.stringify(o().types[+D.gte])) }; st.q = ""; redraw(); return P.querySelector("#rsArea").scrollIntoView({ block: "start" }); }
+    if (D.gtx !== undefined) {
+      const t = o().types[+D.gtx], used = o().recips.filter(r => r.t === t.id).length;
+      if (!confirm(used ? `Remove "${t.n}"? ${used} recipient${used === 1 ? "" : "s"} use it and will need a new gift type.` : `Remove "${t.n}"?`)) return;
+      o().types.splice(+D.gtx, 1); o().recips.forEach(r => { if (r.t === t.id) r.t = ""; }); return changed();
+    }
+    if (D.gradd !== undefined) {
+      const last = o().recips[o().recips.length - 1];
+      st.edit = { k: "rec", i: -1, x: { n: "", ph: "", t: o().types.length ? o().types[0].id : "", it: {}, pk: {}, me: false, a: "", u: "", pc: "", s: false, d: last ? last.d : "", m: "" } };
+      st.q = ""; redraw(); return P.querySelector("#rsArea").scrollIntoView({ block: "start" });
+    }
+    if (D.gre !== undefined) { st.edit = { k: "rec", i: +D.gre, x: JSON.parse(JSON.stringify(o().recips[+D.gre])) }; st.q = ""; redraw(); return P.querySelector("#rsArea").scrollIntoView({ block: "start" }); }
+    if (D.grx !== undefined) { const r = o().recips[+D.grx]; if (!confirm(`Remove ${r.n || "this recipient"}?`)) return; o().recips.splice(+D.grx, 1); return changed(); }
+    if (D.gme !== undefined) { st.edit.x.me = D.gme === "1"; return redraw(); }
+    if (D.gsur !== undefined) { st.edit.x.s = !st.edit.x.s; return redraw(); }
+    if (D.gsame !== undefined) { const p = o().recips.filter((x, i) => i !== st.edit.i && !x.me && x.a).slice(-1)[0]; if (p) Object.assign(st.edit.x, { a: p.a, u: p.u, pc: p.pc, s: p.s }); return redraw(); }
+    if (D.gcancel !== undefined) { st.edit = null; return redraw(); }
+    if (D.gok !== undefined) {
+      const x = st.edit.x;
+      if (st.edit.k === "type") {
+        if (!x.n.trim()) return toast("Please name the gift type");
+        if (!Object.keys(x.it).length) return toast("Please pick at least one item");
+        if (!rb.picksOk(x)) return toast("Please make all the choices for the gift set");
+        x.n = x.n.trim();
+        if (st.edit.i < 0) o().types.push(x); else o().types[st.edit.i] = x;
+      } else {
+        x.n = x.n.trim(); x.ph = x.ph.trim(); x.a = x.a.trim(); x.u = x.u.trim(); x.pc = x.pc.trim();
+        if (x.n.length < 2) return toast("Please add the recipient's name");
+        if (!x.t && !Object.keys(x.it).length) return toast(o().types.length ? "Please choose a gift type or pick items" : "Please pick at least one item");
+        if (!x.t && !rb.picksOk(x)) return toast("Please make all the choices for the gift set");
+        if (!x.me) {
+          if (!/^[0-9+()\- ]{8,20}$/.test(x.ph)) return toast("Please add a valid phone number");
+          if (x.a.length < 5) return toast("Please add the address");
+          if (!/^\d{6}$/.test(x.pc)) return toast("Please add a 6-digit postal code");
+        }
+        if (!x.d) return toast("Please choose a delivery date");
+        if (x.t) { x.it = {}; x.pk = {}; }
+        if (x.me) { x.a = ""; x.u = ""; x.pc = ""; x.s = false; }
+        if (st.edit.i < 0) o().recips.push(x); else o().recips[st.edit.i] = x;
+      }
+      st.edit = null; changed();
+      return toast("Saved on this phone · tap " + (st.M && st.M.status === "ordered" ? "Update order" : "Submit order") + " when you're done");
+    }
+    if (D.gcons !== undefined) { o().consent = !o().consent; return redraw(); }
+    if (D.pf !== undefined) return S.preview ? toast("Preview only · nothing is uploaded") : P.querySelector("#pfIn").click();
+    if (D.cpy !== undefined) return copyText(D.cpy).then(() => toast("Number copied"), () => toast("Couldn't copy. Press and hold the number instead"));
+    if (D.rwithdraw !== undefined) {
+      if (!confirm("Withdraw your whole gift order?")) return;
+      const r = await call("respond", { id: e.id, withdraw: true }).catch(() => ({}));
+      if (!r.ok) return toast("Couldn't withdraw. Try again");
+      e.mine = r.mine; e.gift.mine = r.gift; st.drop(); saveItems(); renderEvents(); openEvent(e.id); return toast("Order withdrawn");
+    }
+    if (D.gsave !== undefined) {
+      if (S.preview) return;
+      if (!o().recips.length) return toast("Please add at least one recipient");
+      if (!o().consent) { const c = P.querySelector("[data-gcons]"); if (c) c.scrollIntoView({ block: "center" }); return toast("Please tick the consent box in step 3"); }
+      const M = st.who ? st.m : st.M, total = rb.calc().total, paid = M ? M.paid || 0 : 0;
+      if (!st.who && e.pay && total > paid && !st.file) { const pf = P.querySelector("[data-pf]"); if (pf) pf.scrollIntoView({ block: "center" }); return toast(paid ? "Please add the top-up screenshot first" : "Please add your payment screenshot first"); }
+      b.disabled = true; b.innerHTML = LOADING;
+      const body = { id: e.id, gift: o() }; if (st.who) body.for = st.who;
+      const r = await call("respond", body).catch(() => ({}));
+      if (!r.ok) {
+        b.disabled = false; redraw();
+        const at = String(r.at || ""), who = at.startsWith("r:") ? (o().recips[+at.slice(2)] || {}).n : at.startsWith("t:") ? typeName(at.slice(2)) : "";
+        return toast((GIFT_ERR[r.error] || "Couldn't save. Try again") + (who ? " (" + who + ")" : ""));
+      }
+      let g = r.gift;
+      if (st.file) { try { g = (await giftSendProof(e, st.file, st.who || "")).gift || g; st.file = null; } catch (err) { toast("Saved, but the screenshot didn't upload. Try again"); } }
+      if (st.who) { st.m = g; st.o.consent = false; redraw(); return toast("Saved for " + ((e.fill || []).find(p => p.n === st.who) || {}).a); }
+      e.mine = r.mine; e.gift.mine = g; st.drop(); saveItems(); renderEvents(); openEvent(e.id);
+      return toast("Order saved");
+    }
+  };
+  const typeName = id => ((o().types.find(t => t.id === id) || {}).n) || "";
+  const onInput = ev => {
+    const t = ev.target, D = t.dataset;
+    if (D.gq !== undefined) { st.q = t.value; const pos = t.selectionStart; redraw(); const n = P.querySelector("[data-gq]"); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (x) {} } return; }
+    if (D.gtn !== undefined) st.edit.x.n = t.value;
+    if (D.gr !== undefined) st.edit.x[D.gr] = t.value;
+    if (D.gmy !== undefined) { o().my[D.gmy] = t.value; st.keep(); }
+  };
+  const onChange = ev => {
+    const t = ev.target, D = t.dataset;
+    if (D.grt !== undefined) { st.edit.x.t = t.value; return redraw(); }
+    if (D.gr === "d") { st.edit.x.d = t.value; return; }
+    if (D.gp !== undefined) { const x = st.edit.x, l = x.pk[D.gp] || (x.pk[D.gp] = []); l[+D.k] = t.value; return; }
+    if (D.rfor !== undefined) {
+      st.who = t.value; st.file = null; st.edit = null;
+      const fill = m => { st.o = JSON.parse(JSON.stringify((m && m.order) || gEmptyOrder())); st.o.my = st.o.my || { a: "", u: "", pc: "", ph: "" }; st.o.consent = false; st.o.recips.forEach(r => { r.it = r.it || {}; r.pk = r.pk || {}; }); };
+      if (!st.who) { st.m = null; fill(st.M); return redraw(); }
+      st.loading = true; redraw();
+      return call("mineof", { id: e.id, for: st.who }).then(r => { st.m = r && r.ok ? r.gift || null : null; }).catch(() => { st.m = null; toast("Couldn't load their order. Try again"); })
+        .then(() => { st.loading = false; fill(st.m); redraw(); });
+    }
+    if (t.id !== "pfIn") return;
+    const f = t.files[0]; t.value = "";
+    if (!f) return;
+    if (f.size > 15 * 1024 * 1024) return toast("That file is too big (max 15 MB)");
+    st.file = f; redraw();
+  };
+  P.addEventListener("click", onClick); P.addEventListener("input", onInput); P.addEventListener("change", onChange);
+  P._rs = { c: onClick, i: onInput, h: onChange };
+}
+
 // ----- results (core team) -----
 function openResults(e) {
   unwireRespond();
@@ -2018,6 +2307,15 @@ function openResults(e) {
     const pay = e.pay ? `<div class="card" style="text-align:left"><b>Payment proof</b><div class="rrow"><span>Uploaded</span><b style="color:#2f8f6b">${going.filter(x => x.proof).length}</b></div><div class="rrow"><span>Missing</span><b style="color:var(--bad)">${going.filter(x => !x.proof).length}</b></div></div>` : "";
     const bu = x => e.ext && x.proof && x.group === "core team";
     const people = list => `<div class="card" style="text-align:left">${list.map(x => `<div class="rrow"><span>${esc(x.name || x.a)}${x.by ? `<br><small>filled in by ${esc(x.by)}</small>` : ""}</span><span>${x.total && !bu(x) ? money(x.total) + " " : ""}${bu(x) ? `<small>paid by BU</small>` : e.pay && (x.status === "going" || x.status === "ordered") ? (x.proofLive ? `<button class="linkbtn" data-pv="${esc(x.who)}">view proof</button>` : x.proof ? `<small>paid ✓</small>` : `<small style="color:var(--bad)">no proof</small>`) : `<small>${esc(x.g || x.group || "")}</small>`}</span></div>`).join("") || `<p style="margin:0">No one here.</p>`}</div>`;
+    const giftRes = () => {
+      if (!r.giftVendors) return "";
+      const bal = going.filter(x => x.gift && Math.abs(x.gift.total - x.gift.paid) >= .01);
+      return `<div class="card" style="text-align:left"><b>Vendor files</b><p style="margin:4px 0 0">One Excel file per vendor:<br>deliveries (date, recipient, address, items, card) + item totals.</p>
+        <div class="btns" style="justify-content:flex-start">${r.giftVendors.map(v => `<button class="btn rose" data-gx="${esc(v.id)}">${esc(v.name)} .xlsx</button>`).join("")}</div>
+        ${r.book ? `<a class="calbtn" href="${esc(r.book)}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">Open the private collation sheet</a>` : ""}</div>
+        <div class="card" style="text-align:left"><b>Top-ups & refunds</b>${bal.map(x => { const d = Math.round((x.gift.total - x.gift.paid) * 100) / 100;
+          return `<div class="rrow"><span>${esc(x.name)}<br><small>total ${money(x.gift.total)} · paid ${money(x.gift.paid)}</small></span><b style="color:${d > 0 ? "var(--bad)" : "#2f8f6b"}">${d > 0 ? "top up " + money(d) : "refund " + money(-d)}</b></div>`; }).join("") || `<p style="margin:6px 0 0">Everyone has paid their total.</p>`}</div>`;
+    };
     const draw = () => {
       const B = $("rsB"); if (!B) return;
       let h = `<div class="tiles">${tiles.map(([l, n, k]) => `<button class="${view === k && k ? "on" : ""}" data-tv="${k}"${k ? "" : " disabled"}><b>${n}</b><span>${l}</span></button>`).join("")}</div>`;
@@ -2025,8 +2323,8 @@ function openResults(e) {
       else if (view === "not") h += people(not);
       else if (view === "guests") h += `<div class="card" style="text-align:left">${r.rows.filter(x => x.guest).map(x => `<div class="rrow"><span>${esc(x.name.replace(/ \(Guest\)$/, ""))}<br><small>${esc(x.guest.email)}</small></span><span><small>${esc({ going: "Going", not: "Not going", ordered: "Ordered" }[x.status] || x.status)}<br>${x.guest.via ? "via " + esc(x.guest.via) : "direct"}</small></span></div>`).join("") || `<p style="margin:0">No guests yet.</p>`}</div>`;
       else if (view === "noreply") h += people(r.noReply) + (r.ext ? "" : `<div class="card"><button class="btn rose" data-exp>Export no-reply list</button><p style="margin:8px 0 0">Saved to the event's tab in EXO Event Attendance Collation</p></div>`);
-      else h += summary() + pay;
-      h += r.tab ? `<div class="card"><a class="btn ghost" href="${esc(r.tab)}" target="_blank" rel="noopener" style="text-decoration:none">Open the event's tab in Google Sheets</a></div>` : "";
+      else h += summary() + pay + giftRes();
+      h += r.tab && !r.giftVendors ? `<div class="card"><a class="btn ghost" href="${esc(r.tab)}" target="_blank" rel="noopener" style="text-decoration:none">Open the event's tab in Google Sheets</a></div>` : "";
       B.innerHTML = h;
     };
     draw();
@@ -2034,6 +2332,17 @@ function openResults(e) {
       const b = ev.target.closest("button,a"); if (!b) return;
       if (b.dataset.rback !== undefined) return openEvent(e.id);
       if (b.dataset.tv !== undefined) { view = view === b.dataset.tv ? "" : b.dataset.tv; return draw(); }
+      if (b.dataset.gx) {
+        b.disabled = true; const t0 = b.textContent; b.innerHTML = LOADING;
+        call("giftexport", { id: e.id, vendor: b.dataset.gx }).then(x => {
+          if (!x.ok) throw 0;
+          const bin = atob(x.b64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+          const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([u8], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" })); a.download = x.name;
+          document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+          b.disabled = false; b.textContent = t0;
+        }).catch(() => { b.disabled = false; b.textContent = t0; toast("Couldn't make the file. Try again"); });
+        return;
+      }
       if (b.dataset.exp !== undefined) { b.disabled = true; call("exportnoreply", { id: e.id }).then(x => { b.disabled = false; if (!x.ok) throw 0; toast("Exported to " + x.tab.name); }).catch(() => { b.disabled = false; toast("Couldn't export. Try again"); }); }
       if (b.dataset.pv) {
         toast("Loading screenshot…");
@@ -2875,7 +3184,7 @@ const RESOLVE = new URLSearchParams(location.search).get("resolve");
 if (RESOLVE) resolvePage(RESOLVE); else openApp();
 
 // ---- update checker: open copies (Home Screen app / old tab) move to the latest published version ----
-const XV_BUILD = "94f1c6f235";
+const XV_BUILD = "3ccfdf2c79";
 const UPD = { last: 0, ready: "" };
 (() => { const q = new URLSearchParams(location.search); if (!q.has("xvv")) return; q.delete("xvv"); const s = q.toString();
   try { history.replaceState(history.state, "", location.pathname + (s ? "?" + s : "") + location.hash); } catch (e) {} })();
