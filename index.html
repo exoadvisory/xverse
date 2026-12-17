@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="xv-build" content="3ccfdf2c79">
+<meta name="xv-build" content="95971fb3c8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#15161f">
 <meta name="apple-mobile-web-app-title" content="Xverse">
@@ -90,6 +90,38 @@ main{max-width:640px;margin:0 auto;padding:14px}
 .wallhd b{display:block;font-size:17px}.wallhd span{font-size:12.5px;color:var(--muted)}
 .wallbtn{width:100%;margin-top:10px;border-radius:14px;padding:12px}
 .evcover.wallc{background:linear-gradient(135deg,#6b4f5c,#c98a7f 60%,#e8b9a6)}
+/* Wall slideshow (core team, tablet/laptop): one thank-you at a time, comments appear one by one */
+.wshow{position:absolute;top:calc(10px + env(safe-area-inset-top));right:10px;border:0;background:rgba(0,0,0,.25);color:#fff;height:40px;padding:0 16px;border-radius:20px;font:inherit;font-weight:600;font-size:14px;cursor:pointer}
+@media (max-width:699px){.wshow{display:none}}
+.wss{position:fixed;inset:0;z-index:300;background:#141820;color:#fff;overflow:hidden;cursor:default}
+.wss.idle{cursor:none}
+.wss .wbg{position:absolute;inset:-60px;background-size:cover;background-position:center;filter:blur(48px) brightness(.42) saturate(1.1);transition:background-image 1s}
+.wslide{position:absolute;inset:0;display:flex;align-items:center;gap:4.5vw;padding:6vh 6vw;opacity:0;transition:opacity .9s ease}
+.wslide.on{opacity:1}.wslide.R{flex-direction:row-reverse}
+.wph{flex:0 0 auto;display:flex;align-items:center;justify-content:center}
+.wph img{display:block;max-height:84vh;max-width:54vw;border-radius:18px;box-shadow:0 24px 70px rgba(0,0,0,.55);animation:wkb 20s ease-out forwards}
+@keyframes wkb{from{transform:scale(1)}to{transform:scale(1.035)}}
+.wtx{flex:1;min-width:0;max-height:84vh;display:flex;flex-direction:column;justify-content:center}
+.wwho{font-size:clamp(14px,1.5vw,26px);opacity:.78}.wwho b{opacity:1;font-weight:700}
+.wcap{font-size:clamp(20px,2.5vw,46px);font-weight:600;line-height:1.32;margin:.5em 0 .35em;white-space:pre-wrap;overflow-wrap:anywhere}
+.wcap .at,.wcm .at{color:#f2c3b6}
+.wtg{display:flex;flex-wrap:wrap;gap:.4em;margin:.2em 0 .5em}.wtg span{background:rgba(255,255,255,.16);border-radius:99px;padding:.2em .75em;font-size:clamp(12px,1.15vw,20px)}
+.wrx{font-size:clamp(14px,1.4vw,24px);opacity:.9;margin:.2em 0 .4em}.wrx span{margin-right:.8em}
+.wcms{overflow:hidden;scroll-behavior:smooth;max-height:46vh;padding-right:4px}
+.wcm{background:rgba(255,255,255,.12);border-radius:16px;padding:.55em .9em;margin-top:.55em;font-size:clamp(14px,1.4vw,25px);line-height:1.4;opacity:0;transform:translateY(14px);transition:opacity .6s,transform .6s;overflow-wrap:anywhere}
+.wcm.in{opacity:1;transform:none}.wcm.rp{margin-left:1.6em}.wcm b{margin-right:.45em}
+.wslide.C{flex-direction:column;justify-content:center;gap:3vh}
+.wslide.C .wph img{max-height:58vh;max-width:84vw}
+.wslide.C .wtx{flex:0 0 auto;max-width:72vw;text-align:center;align-items:center}
+.wslide.C .wtg{justify-content:center}
+.wslide.C .wcms{position:relative;max-height:none;min-height:3.4em;width:72vw;overflow:visible}
+.wslide.C .wcm{position:absolute;left:50%;top:0;transform:translate(-50%,14px);max-width:72vw;width:max-content;margin:0}
+.wslide.C .wcm.in{transform:translate(-50%,0)}
+.wsbar{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);display:flex;gap:10px;z-index:2;transition:opacity .4s}
+.wss.idle .wsbar{opacity:0;pointer-events:none}
+.wsbar button{border:0;background:rgba(255,255,255,.16);color:#fff;width:52px;height:52px;border-radius:50%;font-size:20px;cursor:pointer;backdrop-filter:blur(6px)}
+.wsbar button:hover{background:rgba(255,255,255,.28)}
+.wsmsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:20px;opacity:.8}
 .fcm.rp{margin-left:18px}
 .vcap{font-size:14px;white-space:pre-wrap;word-break:break-word;margin:4px 0 2px;max-height:30vh;overflow-y:auto}
 .capbox textarea{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;resize:none;min-height:44px;background:#fff;color:var(--ink);box-sizing:border-box}
@@ -753,7 +785,7 @@ function setImg(img, url) { img.onload = () => img.classList.add("ld"); img.src 
 const WALL_STEP = 10;
 const wallItems = () => (S.items || []).filter(it => it.wall);
 const canWall = () => !!(S.me && S.me.canUpload);
-function wallAdd() { if (!canWall()) return; UP.preset = ""; UP.wall = true; $("pick").click(); }
+function wallAdd() { if (!canWall()) return; UP.preset = ""; UP.wall = true; $("pick").accept = "image/*"; $("pick").click(); }
 function feedRatio(it) {
   let w = it.pw || 1, h = it.ph || 1; if ((it.rot || 0) % 2) [w, h] = [h, w];
   return Math.min(1.91, Math.max(0.8, w / h)).toFixed(4);
@@ -800,6 +832,7 @@ function drawWall() {
   const list = wallItems().sort((a, b) => (a.id in pos ? pos[a.id] : -1) - (b.id in pos ? pos[b.id] : -1));   // just added: on top
   const add = canWall(), P = $("evPage"), keep = P.hidden ? 0 : P.scrollTop;
   P.innerHTML = `<div class="evcover wallc"><button class="evback" data-wback aria-label="Back"><svg class="m" viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg></button>
+    ${S.me && S.me.core && !S.preview && list.some(x => !x.video) ? `<button class="wshow" data-wshow>▶ Slideshow</button>` : ""}
     <h2>Wall of Appreciation</h2><p>${list.length} ${list.length === 1 ? "thank-you" : "thank-yous"}</p></div>
     <div class="evbody"><div class="feed" id="wallG"></div>${list.length ? "" : `<div class="card"><p>No thank-yous yet. Be the first!</p></div>`}</div>
     ${add ? `<div class="evbar"><button class="btn rose" data-wadd>Add a thank-you photo</button></div>` : ""}`;
@@ -808,12 +841,118 @@ function drawWall() {
   P.scrollTop = keep;
   P.onclick = e => { const b = e.target.closest("button"); if (!b) return;
     if (b.dataset.wback !== undefined) { S.wall = null; return closeEvent(); }
-    if (b.dataset.wadd !== undefined) return wallAdd(); };
+    if (b.dataset.wadd !== undefined) return wallAdd();
+    if (b.dataset.wshow !== undefined) return wallShow(); };
 }
 // after new data arrives (e.g. an upload finished): redraw what's on screen
 function wallRefresh() {
   if (S.wall && !$("evPage").hidden && $("wallG")) { S.wall.n = $("wallG")._n; drawWall(); }
   if (S.tab === "memories" && S.memCache) drawMemories(S.memCache);
+}
+/* Slideshow (core team): full screen, one wall photo at a time in random order (each shown once before any repeats),
+ * photo left / right / on top at random, caption, then the comments appear one by one. New posts and comments are
+ * fetched every 90 s and new posts jump the queue. Arrows / clicker / space / Esc; controls hide when the mouse rests. */
+function wallShow() {
+  if (!(S.me && S.me.core)) return;
+  const pool = () => wallItems().filter(it => !it.video);
+  if (!pool().length) return toast("No thank-you photos yet");
+  const W = document.createElement("div"); W.className = "wss";
+  W.innerHTML = `<div class="wbg"></div><div class="wsmsg">${LOADING}</div><div class="wsbar"><button data-ws="prev" aria-label="Previous">‹</button><button data-ws="pause" aria-label="Pause">❚❚</button><button data-ws="next" aria-label="Next">›</button><button data-ws="x" aria-label="Close">✕</button></div>`;
+  document.body.appendChild(W);
+  let gone = false, paused = false, timer = 0, cmT = [], lock = null, deck = [], hist = [], hi = -1, lastLay = "", fails = 0, idleT = 0, seq = 0;
+  const getLock = () => { try { navigator.wakeLock && navigator.wakeLock.request("screen").then(l => { lock = l; }).catch(() => {}); } catch (x) {} };
+  getLock();
+  try { if (W.requestFullscreen) W.requestFullscreen().catch(() => {}); } catch (x) {}
+  const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const refill = () => { const ids = shuffle(pool().map(x => x.id)); if (ids.length > 1 && ids[0] === hist[hist.length - 1]) ids.push(ids.shift()); deck = ids; };
+  const nextId = () => { for (let k = 0; k < 3; k++) { if (!deck.length) refill(); while (deck.length) { const id = deck.shift(), it = byId(id); if (it && it.wall && !it.video) return id; } } return null; };
+  const peek = () => { if (!deck.length) refill(); return deck[0]; };
+  const imgFor = id => getThumbs([id], 1600).then(() => { const u = TH[id + "|1600"]; if (!u) return null;
+    return new Promise(ok => { const im = new Image(); im.onload = () => ok({ u, w: im.naturalWidth, h: im.naturalHeight }); im.onerror = () => ok(null); im.src = u; }); });
+  const thread = id => { const L = S.comments[id] || []; return L.filter(c => !c[6]).flatMap(c => [c].concat(L.filter(x => x[6] === c[0]))); };
+  const land = it => { if (!it.pw || !it.ph) return false; const r = (+it.rot || 0) % 2 ? it.ph / it.pw : it.pw / it.ph; return r > 1.15; };
+  const clearT = () => { clearTimeout(timer); cmT.forEach(clearTimeout); cmT = []; };
+  function show(id) {
+    clearT(); const my = ++seq;
+    const it = byId(id); if (!it) return advance(1);
+    imgFor(id).then(pic => {
+      if (gone || my !== seq) return;
+      const url = pic && pic.u;
+      if (!url) { if (++fails > 12) { W.querySelector(".wsmsg").textContent = "Can't load the photos. Check the connection."; return; } return advance(1); }
+      fails = 0;
+      const m = W.querySelector(".wsmsg"); if (m) m.remove();
+      const opts = land(it) && (it.cap || "").length < 220 ? ["L", "R", "C"] : ["L", "R"];
+      const pick = opts.filter(x => x !== lastLay), lay = (pick.length ? pick : opts)[Math.floor(Math.random() * (pick.length || opts.length))]; lastLay = lay;
+      const cms = thread(id).slice(0, 12);
+      const rx = (it.r || []).filter(x => x[1] > 0).map(x => `<span>${esc(x[0])} ${x[1]}</span>`).join("");
+      const el = document.createElement("div"); el.className = "wslide " + lay;
+      el.innerHTML = `<div class="wph"><img alt="" src="${url}"></div><div class="wtx">
+        <div class="wwho"><b>${esc(it.by)}</b> · ${esc(fmtShort(it.at))}</div>
+        ${it.cap ? `<div class="wcap">${withMentions(it.cap)}</div>` : ""}
+        ${it.people.length ? `<div class="wtg">${it.people.map(n => `<span>${esc(alias(n))}</span>`).join("")}</div>` : ""}
+        ${rx ? `<div class="wrx">${rx}</div>` : ""}
+        <div class="wcms">${cms.map(c => `<div class="wcm${c[6] ? " rp" : ""}"><b>${esc(c[1])}</b>${withMentions(c[3])}</div>`).join("")}</div></div>`;
+      // fill its area (small photos scale up too), keep the shape
+      const mw = innerWidth * (lay === "C" ? 0.84 : 0.54), mh = innerHeight * (lay === "C" ? 0.58 : 0.84), k = Math.min(mw / pic.w, mh / pic.h);
+      const im = el.querySelector(".wph img"); im.style.width = Math.round(pic.w * k) + "px"; im.style.height = Math.round(pic.h * k) + "px";
+      W.insertBefore(el, W.querySelector(".wsbar"));
+      W.querySelector(".wbg").style.backgroundImage = `url("${url}")`;
+      requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add("on")));
+      W.querySelectorAll(".wslide").forEach(o => { if (o !== el) { o.classList.remove("on"); setTimeout(() => o.remove(), 1000); } });
+      const box = el.querySelector(".wcms"), nodes = [...el.querySelectorAll(".wcm")];
+      const reveal = k => { const n = nodes[k]; if (!n || gone) return; if (lay === "C" && k) nodes[k - 1].classList.remove("in"); n.classList.add("in"); if (lay !== "C") box.scrollTop = box.scrollHeight; };
+      const START = 2600, GAP = lay === "C" ? 3200 : 2400;
+      if (paused) nodes.forEach((n, k) => lay === "C" ? (k === nodes.length - 1 && n.classList.add("in")) : n.classList.add("in"));
+      else { nodes.forEach((n, k) => cmT.push(setTimeout(() => reveal(k), START + k * GAP)));
+        timer = setTimeout(() => advance(1), Math.min(45000, 7000 + nodes.length * GAP + (nodes.length ? 2600 : 0))); }
+      const nx = hi < hist.length - 1 ? hist[hi + 1] : peek(); if (nx) imgFor(nx);   // next one ready before it's needed
+    });
+  }
+  function advance(dir) {
+    if (gone) return;
+    if (dir < 0) { if (hi > 0) show(hist[--hi]); return; }
+    if (hi < hist.length - 1) return show(hist[++hi]);
+    const id = nextId(); if (!id) return close();
+    hist.push(id); if (hist.length > 300) hist.shift(); hi = hist.length - 1; show(id);
+  }
+  function setPause(p) {
+    paused = p; W.querySelector('[data-ws="pause"]').textContent = p ? "▶" : "❚❚";
+    const cur = hist[hi]; if (!cur) return;
+    if (p) { clearT(); W.querySelectorAll(".wslide.on .wcm").forEach(n => n.classList.add("in")); const b = W.querySelector(".wslide.on .wcms"); if (b) b.scrollTop = b.scrollHeight; }
+    else timer = setTimeout(() => advance(1), 4000);
+  }
+  // fresh posts and comments while it runs
+  const refresh = () => call("open").then(r => {
+    if (gone || !r || !r.ok) return;
+    if (!r.me || !r.me.core) return close();
+    const had = new Set((S.items || []).map(x => x.id)), was = {}; (S.items || []).forEach(x => was[x.id] = x);
+    S.me = r.me; S.people = r.people || []; S.items = r.items || []; S.comments = r.comments || {}; S.events = r.events || []; S.evLabels = r.evLabels || {};
+    S.items.forEach(x => { const o = was[x.id]; if (o && ((o.rot || 0) !== (x.rot || 0) || o.size !== x.size)) dropThumb(x.id); });
+    saveItems();
+    const fresh = pool().filter(x => !had.has(x.id)).map(x => x.id);
+    if (fresh.length) deck = fresh.concat(deck.filter(id => !fresh.includes(id)));
+  }).catch(() => {});
+  const refT = setInterval(refresh, 90000);
+  const idle = () => { W.classList.remove("idle"); clearTimeout(idleT); idleT = setTimeout(() => W.classList.add("idle"), 2500); };
+  const onKey = e => {
+    if (["ArrowRight", "PageDown", "ArrowDown"].includes(e.key)) { e.preventDefault(); advance(1); }
+    else if (["ArrowLeft", "PageUp", "ArrowUp"].includes(e.key)) { e.preventDefault(); advance(-1); }
+    else if (e.key === " " || e.key === "k") { e.preventDefault(); setPause(!paused); }
+    else if (e.key === "Escape" && !document.fullscreenElement) close();
+  };
+  const onVis = () => { if (!document.hidden && !gone) getLock(); };
+  function close() {
+    if (gone) return; gone = true; clearT(); clearInterval(refT); clearTimeout(idleT);
+    document.removeEventListener("keydown", onKey); document.removeEventListener("visibilitychange", onVis);
+    try { lock && lock.release(); } catch (x) {}
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    W.remove(); render(); wallRefresh();
+  }
+  document.addEventListener("keydown", onKey); document.addEventListener("visibilitychange", onVis);
+  W.addEventListener("mousemove", idle); W.addEventListener("touchstart", idle, { passive: true });
+  W.addEventListener("click", e => { const b = e.target.closest("[data-ws]"); idle(); if (!b) return;
+    const k = b.dataset.ws; if (k === "x") close(); else if (k === "pause") setPause(!paused); else advance(k === "prev" ? -1 : 1); });
+  W._close = close; idle(); advance(1);
 }
 let _fimg = null, _fseen = null, _fmore = null;
 function wireFeed(root) {
@@ -1343,7 +1482,7 @@ function openEvent(id, opt) {
     if (b.dataset.evprev !== undefined) return openEvent(id, { preview: true });
     if (b.dataset.share !== undefined) return shareEvent(e);
     if (b.dataset.evics !== undefined) return addToCalendar(e);
-    if (b.dataset.evadd !== undefined) { UP.preset = id; return $("pick").click(); }
+    if (b.dataset.evadd !== undefined) { UP.preset = id; UP.wall = false; $("pick").accept = "image/*,video/*"; return $("pick").click(); }
     if (b.dataset.evph) { closeEvent(); S.filter = { k: "event", v: id }; showTab("moments"); render(); const i = filtered().findIndex(x => x.id === b.dataset.evph); return openViewer(Math.max(0, i)); }
     if (b.dataset.evedit !== undefined) return openBuilder(e);
     if (b.dataset.evres !== undefined) return openResults(e);
@@ -2636,7 +2775,7 @@ function tagSheet({ title, sub, people, tags, okLabel, skipLabel, event, events,
     const shade = document.createElement("div"); shade.className = "shade";
     const capHtml = !withCap ? "" : `<label>Caption</label><div class="capbox"><textarea id="tsC" rows="2" maxlength="300" placeholder="${nf > 1 ? "Say something about these (optional)" : "Say something about it (optional)"}">${esc(caption || "")}</textarea>${nf > 1 ? `<div id="tsC1A"></div>` : ""}</div>`;
     const peHtml = !photo ? "" : `<label>${photo.video ? "Video" : "Photo"}</label><div class="tsbig" id="peBox"><img id="peImg" alt=""></div>
-      <div class="pebtns"><button class="chip" data-pe="rot">↻ Rotate</button><button class="chip" data-pe="crop">✂ Crop</button><button class="chip" data-pe="new">Replace…</button><input type="file" id="peIn" accept="image/*,video/*" hidden></div>`;
+      <div class="pebtns"><button class="chip" data-pe="rot">↻ Rotate</button><button class="chip" data-pe="crop">✂ Crop</button><button class="chip" data-pe="new">Replace…</button><input type="file" id="peIn" accept="image/*" hidden></div>`;
     shade.innerHTML = `<div class="sheet" style="overflow-y:auto" role="dialog" aria-modal="true"><h3>${esc(title)}</h3><p class="sub">${esc(sub || "")}</p>${prev}${peHtml}${capHtml}
       <label>People</label><input id="tsQ" placeholder="Type a name to tag someone" autocomplete="off"><div id="tsG"></div><div class="plist" id="tsL" hidden style="flex:none;max-height:30vh"></div><div class="picked" id="tsP"></div>
       <label>Hashtags</label><input id="tsH" placeholder="#cedli #teamlunch" autocomplete="off" autocapitalize="none"><div class="sugs" id="tsSug"></div><div class="picked" id="tsHs"></div>
@@ -2668,6 +2807,7 @@ function tagSheet({ title, sub, people, tags, okLabel, skipLabel, event, events,
       if (!f) return;
       const v = f.type.startsWith("video/");
       if (!f.type.startsWith("image/") && !v) return toast("Not a photo or video");
+      if (v) return toast("The Wall of Appreciation takes photos only");
       if (v ? f.size > XV.VIDEO_MAX : f.size > XV.PHOTO_MAX) return toast(v ? "Over 300 MB. Please trim it" : "Too big");
       if (v && (await videoSeconds(f)) > XV.VIDEO_SECS + 1) return toast("Over 2 min. Please trim it");
       PE.file = f; PE.taps = 0; PE.turn = v ? 0 : ORIENT_TURN[await photoOrient(f)] || 0; peBase = "";
@@ -2837,6 +2977,7 @@ async function addUploads(files, preset, wall) {
     const job = { file, name: upName(file), sent: 0, state: "waiting", uploadId: null };
     const isVideo = file.type.startsWith("video/");
     if (!file.type.startsWith("image/") && !isVideo) { job.state = "error"; job.msg = "Not a photo or video"; }
+    else if (wall && isVideo) { job.state = "error"; job.msg = "The Wall of Appreciation takes photos only"; }
     else if (isVideo && file.size > XV.VIDEO_MAX) { job.state = "error"; job.msg = "Over 300 MB. Please trim it"; }
     else if (isVideo && (await videoSeconds(file)) > XV.VIDEO_SECS + 1) { job.state = "error"; job.msg = "Over 2 min. Please trim it"; }
     else if (!isVideo && file.size > XV.PHOTO_MAX) { job.state = "error"; job.msg = "Too big"; }
@@ -3116,9 +3257,9 @@ document.addEventListener("input", e => {
   mentionHits(T, T.closest(".fbox").querySelector(".mlist"));
 });
 document.addEventListener("click", e => { if (!e.target.closest(".tsearch")) $("tagHits").hidden = true; });
-$("addBtn").onclick = () => $("pick").click();
+$("addBtn").onclick = () => { UP.wall = false; $("pick").accept = "image/*,video/*"; $("pick").click(); };
 $("camBtn").onclick = () => $("cam").click();
-["pick", "cam"].forEach(id => $(id).addEventListener("change", e => { const f = [...e.target.files]; e.target.value = ""; const p = UP.preset, w = UP.wall; UP.preset = ""; UP.wall = false; if (f.length) addUploads(f, p, w); }));
+["pick", "cam"].forEach(id => $(id).addEventListener("change", e => { const f = [...e.target.files]; e.target.value = ""; e.target.accept = "image/*,video/*"; const p = UP.preset, w = UP.wall; UP.preset = ""; UP.wall = false; if (f.length) addUploads(f, p, w); }));
 $("vClose").onclick = closeViewer;
 $("vPrev").onclick = () => step(-1);
 $("vNext").onclick = () => step(1);
@@ -3184,7 +3325,7 @@ const RESOLVE = new URLSearchParams(location.search).get("resolve");
 if (RESOLVE) resolvePage(RESOLVE); else openApp();
 
 // ---- update checker: open copies (Home Screen app / old tab) move to the latest published version ----
-const XV_BUILD = "3ccfdf2c79";
+const XV_BUILD = "95971fb3c8";
 const UPD = { last: 0, ready: "" };
 (() => { const q = new URLSearchParams(location.search); if (!q.has("xvv")) return; q.delete("xvv"); const s = q.toString();
   try { history.replaceState(history.state, "", location.pathname + (s ? "?" + s : "") + location.hash); } catch (e) {} })();
