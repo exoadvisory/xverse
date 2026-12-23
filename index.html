@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="xv-build" content="179aa3bc3d">
+<meta name="xv-build" content="8e78a810ef">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#15161f">
 <meta name="apple-mobile-web-app-title" content="Xverse">
@@ -377,6 +377,9 @@ details.more2 summary{cursor:pointer;color:var(--muted);font-size:13px;font-weig
 .atck{display:flex;gap:10px;align-items:center;flex:1;min-width:0;cursor:pointer}.atck input{width:22px;height:22px;flex:none;accent-color:#2f8f6b}.atck span{display:flex;flex-direction:column;min-width:0}.atck small{color:var(--muted)}
 .atrow.on .atck b{color:#2f8f6b}.atr{display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-size:13px}.atr small{color:var(--muted)}
 .atmore{flex-basis:100%;padding:4px 0 2px 32px}.atnote{flex-basis:100%;margin:0;padding-left:32px;font-size:12.5px;color:var(--muted)}
+.atrow.pend .atck b::after{content:" •";color:var(--muted);font-weight:400}
+.aterr{border:0;background:none;padding:0;font:inherit;font-size:12.5px;color:var(--bad);cursor:pointer;text-decoration:underline}
+.atsave{margin:0 0 8px;font-size:12.5px;color:var(--muted)}.atsave.bad{color:var(--bad)}
 .atadd{display:flex;gap:8px;margin-top:10px}.atadd input{flex:1}.btn.sm{padding:8px 14px;font-size:13px}
 </style>
 </head>
@@ -1634,43 +1637,111 @@ function ciScreen(e) {
   tick();
 }
 // core team: the whole list with a tick box per person (CEDLI: optional remark + In person / Zoom, folded away)
+// Ticks are saved in the background: the row changes at once, ticks made close together go to Xverse in one request,
+// a failed save retries by itself (only that row says so), and nothing redraws or scrolls the list while you tick.
+// The queue keeps going after the list is closed, until every tick is saved.
 function attSheet(e) {
   const sh = sheet(`<div id="atBody"><h3>Attendance</h3><p class="sub">${LOADING}</p></div>`), B = () => sh.querySelector("#atBody");
-  let L = null, view = "all", q = "", openK = "", adding = false;
+  let L = null, view = "all", q = "", openK = "", adding = false, touched = 0;
+  const P = {};                      // k -> { on, seq, err } : ticks not yet saved
+  let seq = 0, inflight = false, fails = 0, ftimer = 0, stopped = "", closedToast = false, savedAt = 0;
   const cedli = !!(e.ciSet && e.ciSet.cedli);
   const kindL = r => r.kind === "member" ? (r.g === "core team" ? "Core Team" : r.g === "xcademy" ? "Xcademy" : "") : r.g + (r.via ? " · via " + r.via : "");
-  const row = r => `<div class="atrow${r.on ? " on" : ""}" data-k="${esc(r.k)}">
+  const open = () => document.body.contains(sh);
+  const nPend = () => Object.keys(P).length;
+  const row = r => { const p = P[r.k];
+    return `<div class="atrow${r.on ? " on" : ""}${p ? " pend" : ""}${p && p.err ? " err" : ""}" data-k="${esc(r.k)}">
       <label class="atck"><input type="checkbox" data-atk="${esc(r.k)}"${r.on ? " checked" : ""}><span><b>${esc(r.n)}</b>${kindL(r) ? `<small>${esc(kindL(r))}</small>` : ""}</span></label>
-      <span class="atr">${r.on ? `<small>${ciTime(r.at)}${r.mode === "zoom" ? " · Zoom" : ""}${r.method === "core" ? " · by core" : ""}</small>` : ""}${cedli ? `<button class="linkbtn" data-atm="${esc(r.k)}">${r.remark ? "Remark ✎" : "Add remark"}</button>` : ""}</span>
+      <span class="atr">${p && p.err ? `<button class="aterr" data-atretry>Not saved · retrying</button>` : r.on ? `<small>${r.at ? ciTime(r.at) : ""}${r.mode === "zoom" ? " · Zoom" : ""}${r.method === "core" ? " · by core" : ""}</small>` : ""}${cedli ? `<button class="linkbtn" data-atm="${esc(r.k)}">${r.remark ? "Remark ✎" : "Add remark"}</button>` : ""}</span>
       ${cedli && openK === r.k ? `<div class="atmore"><input data-atr="${esc(r.k)}" value="${esc(r.remark || "")}" maxlength="300" placeholder="Optional remark, e.g. Came at 2:30pm">
-        <div class="seg2" style="margin-top:8px"><button data-atmode="inperson" class="${r.mode !== "zoom" ? "on" : ""}">In person</button><button data-atmode="zoom" class="${r.mode === "zoom" ? "on" : ""}">Zoom</button><button class="btn rose sm" data-atsave="${esc(r.k)}">Save</button></div></div>` : r.remark && cedli ? `<p class="atnote">${esc(r.remark)}</p>` : ""}</div>`;
+        <div class="seg2" style="margin-top:8px"><button data-atmode="inperson" class="${r.mode !== "zoom" ? "on" : ""}">In person</button><button data-atmode="zoom" class="${r.mode === "zoom" ? "on" : ""}">Zoom</button><button class="btn rose sm" data-atsave="${esc(r.k)}">Save</button></div></div>` : r.remark && cedli ? `<p class="atnote">${esc(r.remark)}</p>` : ""}</div>`; };
+  const heads = () => { const n = L.rows.filter(r => r.on).length;
+    return { h: `Attendance · ${n} checked in`, all: `All · ${L.rows.length}`, out: `Not yet · ${L.rows.length - n}`, in: `Checked in · ${n}` }; };
+  const note = () => { const n = nPend(), bad = Object.values(P).some(x => x.err);
+    return stopped ? `<p class="atsave bad">${esc(stopped)}</p>` : n ? `<p class="atsave${bad ? " bad" : ""}">${bad ? `${n} not saved yet · retrying automatically` : `Saving ${n}…`}</p>` : ""; };
+  // counts + the saving line, without touching the list (keeps the scroll and the finger's place)
+  const counts = () => { if (!open() || !L || !sh.querySelector(".atlist")) return; const H = heads();
+    const h = sh.querySelector("#atH"); if (h) h.textContent = H.h;
+    sh.querySelectorAll("[data-atv]").forEach(b => b.textContent = H[b.dataset.atv]);
+    const s = sh.querySelector("#atSave"); if (s) s.innerHTML = note(); };
+  const reRow = k => { if (!open()) return; const el = sh.querySelector(`.atrow[data-k="${CSS.escape(k)}"]`), r = L && L.rows.find(x => x.k === k); if (el && r) el.outerHTML = row(r); };
   const draw = () => {
-    if (!L) return;
-    const n = L.rows.filter(r => r.on).length, list = L.rows.filter(r => (view === "all" || (view === "in") === r.on) && (!q || (r.n + " " + r.full).toLowerCase().includes(q)))
+    if (!L || !open()) return;
+    const old = sh.querySelector(".atlist"), y = old ? old.scrollTop : 0, H = heads();
+    const list = L.rows.filter(r => (view === "all" || (view === "in") === r.on) && (!q || (r.n + " " + r.full).toLowerCase().includes(q)))
       .sort((a, b) => (a.kind === "member" ? 0 : 1) - (b.kind === "member" ? 0 : 1) || a.n.localeCompare(b.n));
-    B().innerHTML = `<h3>Attendance · ${n} checked in</h3><p class="sub">${esc(e.title)}${L.open ? " · check-in open" : ""}</p>
+    B().innerHTML = `<h3 id="atH">${H.h}</h3><p class="sub">${esc(e.title)}${L.open ? " · check-in open" : ""}</p>
       <input id="atQ" placeholder="Search a name" value="${esc(q)}" style="margin-bottom:8px">
-      <div class="seg2" style="margin-bottom:8px"><button data-atv="all" class="${view === "all" ? "on" : ""}">All · ${L.rows.length}</button><button data-atv="out" class="${view === "out" ? "on" : ""}">Not yet · ${L.rows.length - n}</button><button data-atv="in" class="${view === "in" ? "on" : ""}">Checked in · ${n}</button></div>
+      <div class="seg2" style="margin-bottom:8px"><button data-atv="all" class="${view === "all" ? "on" : ""}">${H.all}</button><button data-atv="out" class="${view === "out" ? "on" : ""}">${H.out}</button><button data-atv="in" class="${view === "in" ? "on" : ""}">${H.in}</button></div>
+      <div id="atSave">${note()}</div>
       <div class="card atlist" style="text-align:left">${list.map(row).join("") || `<p style="margin:0">No one here.</p>`}</div>
       ${adding ? `<div class="atadd"><input id="atN" maxlength="80" placeholder="Full name (marked as checked in)"><button class="btn rose sm" data-atok>Add</button></div>` : ""}
       <div class="btns">${adding ? "" : `<button class="btn ghost" data-atadd>+ Add someone</button>`}${L.tab && !cedli ? `<a class="btn ghost" href="${esc(L.tab)}" target="_blank" rel="noopener">Sheet</a>` : ""}<button class="btn rose" data-close>Done</button></div>`;
+    const el = sh.querySelector(".atlist"); if (el) el.scrollTop = y;
   };
-  const load = () => call("attlist", { id: e.id }).then(r => { if (!r.ok) throw 0; L = r; const y = (sh.querySelector(".atlist") || {}).scrollTop || 0; draw(); const el = sh.querySelector(".atlist"); if (el) el.scrollTop = y; })
-    .catch(() => { if (!L) B().innerHTML = `<h3>Attendance</h3><p>Couldn't load. Please try again.</p><div class="btns"><button class="btn ghost" data-close>Close</button></div>`; });
-  const mark = (body, after) => call("attmark", Object.assign({ id: e.id }, body)).then(r => {
+  // fresh list from Xverse; ticks still being saved stay as you left them
+  const apply = r => { L = r; L.rows.forEach(x => { const p = P[x.k]; if (p) { x.on = p.on; if (p.on && !x.at) x.at = new Date().toISOString(); } }); };
+  let tries = 0;
+  const load = first => { const asked = Date.now(); return call("attlist", { id: e.id }, 45000).then(r => {
+    if (!r.ok) throw r.error || 0; tries = 0;
+    // busy ticking, or a tick was saved after this list was read (it would be out of date): next time
+    if (!first && (nPend() || inflight || savedAt >= asked || Date.now() - touched < 15000 || openK || adding)) return;
+    apply(r); draw();
+  }).catch(err => {
+    if (L) return;
+    if (err === "invalid_token" || err === "not_allowed") return void (B().innerHTML = `<h3>Attendance</h3><p>${err === "not_allowed" ? "Only the core team can take attendance." : "Your sign-in expired. Please open Xverse again."}</p><div class="btns"><button class="btn ghost" data-close>Close</button></div>`);
+    if (++tries <= 4) { B().innerHTML = `<h3>Attendance</h3><p class="sub">Still loading… (Xverse is busy, trying again)</p>`; return void setTimeout(() => open() && load(true), 1500 * tries); }
+    B().innerHTML = `<h3>Attendance</h3><p>Couldn't load. Check the connection and try again.</p><div class="btns"><button class="btn rose" data-atreload>Try again</button><button class="btn ghost" data-close>Close</button></div>`;
+  }); };
+  const schedule = ms => { clearTimeout(ftimer); ftimer = setTimeout(flush, ms); };
+  function flush() {
+    if (inflight || stopped) return;
+    const keys = Object.keys(P); if (!keys.length) return;
+    const snap = {}; keys.forEach(k => snap[k] = P[k].seq);
+    inflight = true;
+    call("attmark", { id: e.id, marks: keys.map(k => ({ k, on: P[k].on })) }, 45000).then(r => {
+      if (!r || !r.ok) throw (r && r.error) || "server";
+      fails = 0; savedAt = Date.now();
+      (r.rows || []).forEach(x => {
+        const i = L.rows.findIndex(y => y.k === x.k);
+        if (P[x.k] && P[x.k].seq !== snap[x.k]) return;          // ticked again meanwhile: that one is still on its way
+        delete P[x.k]; if (i >= 0) L.rows[i] = x; else L.rows.push(x); reRow(x.k);
+      });
+      keys.forEach(k => { if (P[k] && P[k].seq === snap[k]) { delete P[k]; reRow(k); } });   // not on the list any more: drop
+      counts();
+      if (!nPend() && !open() && closedToast) { closedToast = false; toast("All attendance ticks saved"); }
+    }).catch(err => {
+      if (err === "invalid_token" || err === "not_allowed") { stopped = err === "not_allowed" ? "Only the core team can take attendance." : "Your sign-in expired: these ticks were not saved. Open Xverse again and redo them."; counts(); if (!open()) toast(stopped); return; }
+      fails++;
+      if (fails >= 2) keys.forEach(k => { if (P[k]) { P[k].err = true; reRow(k); } });
+      counts();
+    }).finally(() => {
+      inflight = false;
+      if (nPend() && !stopped) schedule(fails ? Math.min(30000, 1500 * Math.pow(2, fails - 1)) : 400);
+    });
+  }
+  const leave = ev => { if (nPend() && !stopped) { ev.preventDefault(); ev.returnValue = ""; } };
+  window.addEventListener("beforeunload", leave);
+  // the remark / Add someone: one save, list redrawn in place (scroll kept)
+  const mark = (body, after) => call("attmark", Object.assign({ id: e.id }, body), 45000).then(r => {
     if (!r.ok) throw 0;
     const i = L.rows.findIndex(x => x.k === r.row.k); if (i >= 0) L.rows[i] = r.row; else L.rows.push(r.row);
     if (after) after(); draw();
-  }).catch(() => { toast("Couldn't save. Try again"); load(); });
+  }).catch(() => { toast("Couldn't save. Try again"); draw(); });
   sh.addEventListener("input", ev => { if (ev.target.id === "atQ") { q = ev.target.value.trim().toLowerCase(); const pos = ev.target.selectionStart; draw(); const Q = $("atQ"); Q.focus(); Q.setSelectionRange(pos, pos); } });
   sh.addEventListener("change", ev => {
-    const k = ev.target.dataset.atk; if (k === undefined) return;
-    const r = L.rows.find(x => x.k === k); if (r) { r.on = ev.target.checked; r.at = r.on ? new Date().toISOString() : ""; r.method = "core"; }
-    ev.target.closest(".atrow").classList.toggle("on", ev.target.checked);
-    mark({ k, on: ev.target.checked });
+    const k = ev.target.dataset.atk; if (k === undefined || stopped) return;
+    touched = Date.now();
+    const r = L.rows.find(x => x.k === k), on = ev.target.checked;
+    if (r) { r.on = on; r.at = on ? new Date().toISOString() : ""; r.method = "core"; }
+    P[k] = { on, seq: ++seq, err: false };
+    const el = ev.target.closest(".atrow"); el.classList.toggle("on", on); el.classList.add("pend");
+    counts(); schedule(inflight ? 400 : 700);
   });
   sh.addEventListener("click", ev => {
     const b = ev.target.closest("button"); if (!b) return;
+    if (b.dataset.atretry !== undefined) { touched = Date.now(); fails = 0; return schedule(0); }
+    if (b.dataset.atreload !== undefined) { tries = 0; B().innerHTML = `<h3>Attendance</h3><p class="sub">${LOADING}</p>`; return load(true); }
     if (b.dataset.atv) { view = b.dataset.atv; return draw(); }
     if (b.dataset.atm) { openK = openK === b.dataset.atm ? "" : b.dataset.atm; return draw(); }
     if (b.dataset.atmode) { b.parentNode.querySelectorAll("[data-atmode]").forEach(x => x.classList.toggle("on", x === b)); return; }
@@ -1681,8 +1752,13 @@ function attSheet(e) {
     if (b.dataset.atadd !== undefined) { adding = true; draw(); const N = $("atN"); if (N) N.focus(); return; }
     if (b.dataset.atok !== undefined) { const v = ($("atN") || {}).value || ""; if (v.trim().length < 2) return toast("Type their full name"); b.disabled = true; return mark({ name: v.trim() }, () => { adding = false; }); }
   });
-  load();
-  const live = setInterval(() => { if (!document.body.contains(sh)) return clearInterval(live); if (!openK && !adding && document.activeElement !== $("atQ")) load(); }, 30000);
+  // closed with ticks still saving: they keep going; a note says so
+  new MutationObserver((_, mo) => { if (open()) return; mo.disconnect();
+    if (nPend() && !stopped) { closedToast = true; toast(`Saving ${nPend()} attendance tick${nPend() > 1 ? "s" : ""}…`); schedule(0); }
+    const done = setInterval(() => { if (!nPend() || stopped) { clearInterval(done); window.removeEventListener("beforeunload", leave); } }, 2000);
+  }).observe(document.body, { childList: true });
+  load(true);
+  const live = setInterval(() => { if (!open()) return clearInterval(live); if (!openK && !adding && document.activeElement !== $("atQ")) load(); }, 30000);
 }
 // builder card: Take attendance + This is a CEDLI
 function ciBuilderCard(c) {
@@ -3339,7 +3415,7 @@ const RESOLVE = new URLSearchParams(location.search).get("resolve");
 if (RESOLVE) resolvePage(RESOLVE); else openApp();
 
 // ---- update checker: open copies (Home Screen app / old tab) move to the latest published version ----
-const XV_BUILD = "179aa3bc3d";
+const XV_BUILD = "8e78a810ef";
 const UPD = { last: 0, ready: "" };
 (() => { const q = new URLSearchParams(location.search); if (!q.has("xvv")) return; q.delete("xvv"); const s = q.toString();
   try { history.replaceState(history.state, "", location.pathname + (s ? "?" + s : "") + location.hash); } catch (e) {} })();
