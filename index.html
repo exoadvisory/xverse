@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="xv-build" content="56f47d4137">
+<meta name="xv-build" content="713e383c2f">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#15161f">
 <meta name="apple-mobile-web-app-title" content="Xverse">
@@ -286,6 +286,7 @@ details.more2 summary{cursor:pointer;color:var(--muted);font-size:13px;font-weig
 .egrid button{aspect-ratio:1;border:0;padding:0;background:#e3dbd0;border-radius:6px;overflow:hidden;cursor:pointer}.egrid img{width:100%;height:100%;object-fit:cover;display:block}
 .evbar{position:fixed;left:0;right:0;bottom:0;z-index:41;background:rgba(255,253,249,.97);border-top:1px solid var(--line);padding:10px 14px calc(12px + env(safe-area-inset-bottom));display:flex;gap:8px;justify-content:center}
 .evbar .btn{flex:1;max-width:420px;border-radius:14px;padding:13px}
+.evbar.col{flex-direction:column;align-items:center}.evbar.col>*{width:100%;max-width:420px}
 .fm label{display:block;font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.4px;text-transform:uppercase;margin:12px 0 6px}
 .fm input,.fm textarea,.fm select{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
 .fm textarea{min-height:70px;resize:vertical}
@@ -2141,7 +2142,7 @@ function respondBar(e, st) {
     : order ? (M && M.status === "ordered" ? "Update order" : "Submit order") : (M && M.status ? "Update my RSVP" : "Save my RSVP");
   if (S.preview) return `<div class="evbar"><button class="btn ghost" disabled>Preview only · answers aren't saved</button></div>`;
   const consent = S.me && S.me.role === "guest" ? `<p class="consent">By registering, you agree that EXO may use your name and email to contact you about this event and future EXO events or opportunities. You may request for consent withdrawal at any time.</p>` : "";
-  return `<div class="evbar" style="flex-direction:column;align-items:stretch">${consent}${t && (order || e.pay) ? `<div style="text-align:center;font-size:13px;color:var(--muted)">Total <b style="color:var(--ink)">${money(t)}</b></div>` : ""}<button class="btn rose" data-rsave${!order && !st.status ? " disabled" : ""}>${label}</button></div>`;
+  return `<div class="evbar col">${consent}${t && (order || e.pay) ? `<div style="text-align:center;font-size:13px;color:var(--muted)">Total <b style="color:var(--ink)">${money(t)}</b></div>` : ""}<button class="btn rose" data-rsave${!order && !st.status ? " disabled" : ""}>${label}</button></div>`;
 }
 function copyText(t) {
   if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(t);
@@ -2492,7 +2493,7 @@ function giftBar(e, rb) {
   if (st.edit) return "";
   if (S.preview) return `<div class="evbar"><button class="btn ghost" disabled>Preview only · answers aren't saved</button></div>`;
   const M = st.who ? st.m : st.M, t = rb.calc().total, forA = st.who ? ((e.fill || []).find(p => p.n === st.who) || {}).a : "";
-  return `<div class="evbar" style="flex-direction:column;align-items:stretch">${st.o.recips.length ? `<div style="text-align:center;font-size:13px;color:var(--muted)">Total <b style="color:var(--ink)">${money(t)}</b></div>` : ""}<button class="btn rose" data-gsave>${forA ? "Save order for " + esc(forA) : M && M.status === "ordered" ? "Update order" : "Submit order"}</button></div>`;
+  return `<div class="evbar col">${st.o.recips.length ? `<div style="text-align:center;font-size:13px;color:var(--muted)">Total <b style="color:var(--ink)">${money(t)}</b></div>` : ""}<button class="btn rose" data-gsave>${forA ? "Save order for " + esc(forA) : M && M.status === "ordered" ? "Update order" : "Submit order"}</button></div>`;
 }
 async function giftSendProof(e, file, forName) {
   const fx = forName ? { for: forName } : {};
@@ -3535,7 +3536,7 @@ const RESOLVE = new URLSearchParams(location.search).get("resolve");
 if (RESOLVE) resolvePage(RESOLVE); else openApp();
 
 // ---- update checker: open copies (Home Screen app / old tab) move to the latest published version ----
-const XV_BUILD = "56f47d4137";
+const XV_BUILD = "713e383c2f";
 const UPD = { last: 0, ready: "" };
 (() => { const q = new URLSearchParams(location.search); if (!q.has("xvv")) return; q.delete("xvv"); const s = q.toString();
   try { history.replaceState(history.state, "", location.pathname + (s ? "?" + s : "") + location.hash); } catch (e) {} })();
