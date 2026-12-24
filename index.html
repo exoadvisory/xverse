@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="xv-build" content="ea86ff4a2c">
+<meta name="xv-build" content="cd8f9b26ed">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#15161f">
 <meta name="apple-mobile-web-app-title" content="Xverse">
@@ -331,6 +331,7 @@ details.more2 summary{cursor:pointer;color:var(--muted);font-size:13px;font-weig
 .gfh{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;padding:12px;text-align:left;font:inherit;font-weight:700;font-size:14.5px;color:var(--ink);cursor:pointer;line-height:1.3}
 .gfh span{flex:1}.gfh small{font-weight:500;color:var(--muted);font-size:12.5px}.gfh small b{color:var(--rose2)}.gfh i{font-style:normal;color:var(--muted);font-size:13px}.gfb{padding:0 12px 8px}.gfold.sub .gfh{font-size:14px;padding:10px 12px}
 .gtip{margin:0 0 6px;padding:8px 10px;background:#fbf1ec;border-radius:10px;font-size:13px;color:var(--ink);line-height:1.45}.gblk{border-top:1px solid #f1ece4;margin-top:12px;padding-top:10px}
+.gpr{display:block;font-size:15.5px;font-weight:800;color:var(--ink);margin:3px 0 2px}.gpr small{font-weight:500;font-size:12.5px;color:var(--muted)}.gitem .gx{display:block}
 .gitem>span:not(.st){flex:1;min-width:0;margin-right:8px}.gth{flex:none;width:64px;height:64px;border-radius:10px;overflow:hidden;border:0;padding:0;margin-right:10px;background:#f3ede2;cursor:zoom-in;align-self:flex-start;margin-top:2px}.gth img{width:100%;height:100%;object-fit:cover;display:block}
 .gimgv{position:fixed;inset:0;z-index:75;background:rgba(15,15,20,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px 16px;cursor:zoom-out}.gimgv img{max-width:100%;max-height:70vh;border-radius:12px;background:#fff}
 .gvc{color:#fff;text-align:center;margin-top:14px;font-size:14.5px;line-height:1.45;max-width:520px}.gvc small{color:#cfcad3;font-size:13px}.gvx{position:absolute;top:calc(env(safe-area-inset-top) + 12px);right:14px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:18px;cursor:pointer}
@@ -2374,8 +2375,8 @@ function giftBlock(e) {
     const n = Object.values(x.it).reduce((s, k) => s + k, 0);
     let h = `<p style="margin:8px 0 0;color:var(--ink)">For this recipient: <b>${n} item${n === 1 ? "" : "s"}</b>${n ? " · " + money(costOf(x.it)) : ""}</p>
       ${vs.length < 2 ? "" : `<div class="seg2" style="margin-top:10px">`}${vs.length < 2 ? "" : vs.map(v => `<button class="${st.tab === v ? "on" : ""}" data-gtab="${v}">${esc(vName(v))}</button>`).join("") + "</div>"}
-      <input data-gq value="${esc(st.q)}" placeholder="Search items" style="margin-top:10px">`;
-    const row = i => { const k = x.it[i.c] || 0, im = gImg(i); return `<div class="qty gitem">${im ? `<button class="gth" data-gimg="${i.c}" aria-label="View picture"><img src="${esc(gSized(im, 200))}" alt="" loading="lazy"></button>` : ""}<span>${esc(i.n)} <small>${money(i.p)}${i.p2 ? ` (2 or more: ${money(i.p2)} each)` : ""}${i.al ? " · 🍷 contains alcohol" : ""}</small>${i.x ? `<br><small class="gx">${esc(i.x)}</small>` : ""}</span>
+`;
+    const row = i => { const k = x.it[i.c] || 0, im = gImg(i); return `<div class="qty gitem">${im ? `<button class="gth" data-gimg="${i.c}" aria-label="View picture"><img src="${esc(gSized(im, 200))}" alt="" loading="lazy"></button>` : ""}<span>${esc(i.n)}<b class="gpr">${money(i.p)}${i.p2 || i.al ? ` <small>${i.p2 ? `(2 or more: ${money(i.p2)} each)` : ""}${i.p2 && i.al ? " · " : ""}${i.al ? "🍷 contains alcohol" : ""}</small>` : ""}</b>${i.x ? `<small class="gx">${esc(i.x)}</small>` : ""}</span>
       <span class="st"><button data-gi="${i.c}" data-d="-1"${!k || locked ? " disabled" : ""}>−</button><b>${k}</b><button data-gi="${i.c}" data-d="1"${locked ? " disabled" : ""}>+</button></span></div>
       ${k >= 2 ? `<p class="gtip" style="margin:6px 0 4px">${k} × to the same address.<br>For different clients, use "+ Add another address" below.</p>` : ""}
       ${k && i.ch.length ? pickRows(x, i) : ""}`; };
@@ -3530,7 +3531,7 @@ const RESOLVE = new URLSearchParams(location.search).get("resolve");
 if (RESOLVE) resolvePage(RESOLVE); else openApp();
 
 // ---- update checker: open copies (Home Screen app / old tab) move to the latest published version ----
-const XV_BUILD = "ea86ff4a2c";
+const XV_BUILD = "cd8f9b26ed";
 const UPD = { last: 0, ready: "" };
 (() => { const q = new URLSearchParams(location.search); if (!q.has("xvv")) return; q.delete("xvv"); const s = q.toString();
   try { history.replaceState(history.state, "", location.pathname + (s ? "?" + s : "") + location.hash); } catch (e) {} })();
