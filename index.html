@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="xv-build" content="9396ed3c5d">
+<meta name="xv-build" content="98bd1977a4">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#15161f">
 <meta name="apple-mobile-web-app-title" content="Xverse">
@@ -331,6 +331,11 @@ details.more2 summary{cursor:pointer;color:var(--muted);font-size:13px;font-weig
 .gfh{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;padding:12px;text-align:left;font:inherit;font-weight:700;font-size:14.5px;color:var(--ink);cursor:pointer;line-height:1.3}
 .gfh span{flex:1}.gfh small{font-weight:500;color:var(--muted);font-size:12.5px}.gfh small b{color:var(--rose2)}.gfh i{font-style:normal;color:var(--muted);font-size:13px}.gfb{padding:0 12px 8px}.gfold.sub .gfh{font-size:14px;padding:10px 12px}
 .gtip{margin:0 0 6px;padding:8px 10px;background:#fbf1ec;border-radius:10px;font-size:13px;color:var(--ink);line-height:1.45}.gblk{border-top:1px solid #f1ece4;margin-top:12px;padding-top:10px}
+.gitem>span:not(.st){flex:1;min-width:0;margin-right:8px}.gth{flex:none;width:64px;height:64px;border-radius:10px;overflow:hidden;border:0;padding:0;margin-right:10px;background:#f3ede2;cursor:zoom-in;align-self:flex-start;margin-top:2px}.gth img{width:100%;height:100%;object-fit:cover;display:block}
+.gimgv{position:fixed;inset:0;z-index:75;background:rgba(15,15,20,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px 16px;cursor:zoom-out}.gimgv img{max-width:100%;max-height:70vh;border-radius:12px;background:#fff}
+.gvc{color:#fff;text-align:center;margin-top:14px;font-size:14.5px;line-height:1.45;max-width:520px}.gvc small{color:#cfcad3;font-size:13px}.gvx{position:absolute;top:calc(env(safe-area-inset-top) + 12px);right:14px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:18px;cursor:pointer}
+.gsv{position:fixed;inset:0;z-index:70;background:var(--bg);overflow-y:auto;padding:calc(env(safe-area-inset-top) + 16px) 14px calc(100px + env(safe-area-inset-bottom))}.gsv h2{margin:4px 0 2px;font-size:20px}.gsv .gsr{border-top:1px solid #f1ece4;padding:10px 0;font-size:14px;line-height:1.5}.gsv .gsr:first-child{border-top:0}
+.gsv .gsr small{color:var(--muted)}.gsv .gsb{position:fixed;left:0;right:0;bottom:0;z-index:71;background:rgba(255,253,249,.97);border-top:1px solid var(--line);padding:10px 14px calc(12px + env(safe-area-inset-bottom));display:flex;gap:8px}.gsv .gsb .btn{flex:1}
 .gsum{margin-top:10px}.gsum>b{display:block;margin-bottom:2px}.gtot{border-top:1px solid var(--line);margin-top:6px}.gnote{margin:10px 0 0;padding:10px 12px;background:#fbf1ec;border-radius:12px;color:var(--ink);line-height:1.5}
 .gcons{display:flex;gap:10px;align-items:flex-start;text-align:left;border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px 12px;margin-top:12px;font:inherit;font-size:13px;line-height:1.45;color:var(--ink);cursor:pointer;width:100%}
 .gcons i{flex:none;width:20px;height:20px;border-radius:6px;border:2px solid #cfc6b8;margin-top:1px}.gcons.on i{background:var(--rose2);border-color:var(--rose2)}.gcons.on i::after{content:"✓";color:#fff;font-style:normal;font-weight:800;font-size:13px;display:block;text-align:center;line-height:16px}
@@ -2270,6 +2275,76 @@ function gNorm(o) {
   o.cardMsg = o.cardMsg || "";
   return o;
 }
+// product pictures: a future server field "im", or an image URL typed in the Products "Note" column
+const gImg = i => i.im || ((String(i.note || "").match(/https:\/\/\S+?\.(?:jpe?g|png|webp)(?:\?\S*)?(?=\s|$)/i) || [])[0] || "");
+const gSized = (u, w) => /cdn\.shopify\.com/.test(u) ? u + (u.includes("?") ? "&" : "?") + "width=" + w : u;
+function gView(i) {
+  const d = document.createElement("div"); d.className = "gimgv";
+  d.innerHTML = `<button class="gvx" aria-label="Close">✕</button><img src="${esc(gSized(gImg(i), 1200))}" alt=""><div class="gvc"><b>${esc(i.n)}</b> · ${money(i.p)}${i.al ? " · 🍷" : ""}${i.x ? `<br><small>${esc(i.x)}</small>` : ""}</div>`;
+  d.onclick = () => d.remove(); document.body.appendChild(d);
+}
+// read-only summary of the SAVED order (after Submit / Update, or from "View order summary"), with Save as image
+function gSumData(e, M) {
+  const cat = e.gift.cat, o = gNorm(JSON.parse(JSON.stringify((M && M.order) || gEmptyOrder()))), calc = giftCalc(cat, o), by = {};
+  cat.items.forEach(i => by[i.c] = i);
+  const recips = o.recips.map((r, k) => ({ n: r.n, ph: r.ph, me: !!r.me, addr: r.me ? "Deliver to me" : [r.a, r.u, "S" + r.pc].filter(Boolean).join(" ") + (r.s ? " (surcharge area)" : ""),
+    d: r.d ? gDay(r.d) : "no date", m: (r.m || "").trim(), cost: calc.per[k] || 0,
+    items: Object.keys(r.it || {}).filter(c => by[c]).map(c => ({ q: r.it[c], n: by[c].n, p: by[c].p * r.it[c], al: by[c].al })) }));
+  const V = Object.keys(cat.vendors).filter(v => calc.V[v].items > 0).map(v => ({ name: cat.vendors[v].name, items: calc.V[v].items, nLoc: calc.V[v].nLoc, free: calc.V[v].free, fee: calc.V[v].fee }));
+  const paid = M ? M.paid || 0 : 0, bal = Math.round((calc.total - paid) * 100) / 100;
+  const at = M && M.at ? new Date(M.at).toLocaleString("en-SG", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Singapore" }) : "";
+  return { title: e.title, closes: closesText(e), at, recips, my: o.my, anyMe: o.recips.some(r => r.me), V, total: calc.total, paid, bal, proofs: M ? M.proofs || 0 : 0 };
+}
+function gSumShow(e, M, fresh) {
+  const D = gSumData(e, M), d = document.createElement("div"); d.className = "gsv";
+  d.innerHTML = `<p style="margin:0;color:var(--muted);font-size:13px">${esc(D.title)}</p><h2>Your gift order</h2>
+    <p style="margin:0;font-size:13.5px">${D.at ? "Saved " + esc(D.at) + " · " : ""}${D.recips.length} recipient${D.recips.length === 1 ? "" : "s"}</p>
+    ${fresh ? `<p class="gnote" style="margin-top:10px">Please save this image for your records.<br>Something not right? Close this, edit your order and tap Update order before ${esc(D.closes)}.</p>` : ""}
+    <div class="card" style="text-align:left;margin-top:12px">${D.recips.map((r, k) => `<div class="gsr"><b>${k + 1}. ${esc(r.n)}</b>${r.ph ? ` · ${esc(r.ph)}` : ""}<br>
+      <small>${esc(r.addr)} · ${esc(r.d)}</small><br>${r.items.map(i => `${i.q} × ${esc(i.n)}${i.al ? " 🍷" : ""} <small>${money(i.p)}</small>`).join("<br>")}
+      ${r.m ? `<br><small>Card: “${esc(r.m)}”</small>` : `<br><small>No card message</small>`}</div>`).join("")}</div>
+    ${D.anyMe ? `<div class="card" style="text-align:left"><b>Your delivery address</b><p style="margin:4px 0 0;font-size:14px">${esc([D.my.a, D.my.u, D.my.pc ? "S" + D.my.pc : ""].filter(Boolean).join(" "))}${D.my.ph ? " · " + esc(D.my.ph) : ""}</p></div>` : ""}
+    <div class="card" style="text-align:left">${D.V.map(v => `<div class="rrow"><span>${esc(v.name)} items</span><span>${money(v.items)}</span></div><div class="rrow"><span>Delivery: ${v.nLoc} address${v.nLoc === 1 ? "" : "es"}, ${v.free} free</span><span>${money(v.fee)}</span></div>`).join("")}
+      <div class="rrow gtot"><b>Total</b><b>${money(D.total)}</b></div><div class="rrow"><span>Paid</span><span>${money(D.paid)}</span></div>
+      ${D.bal > 0.005 ? `<div class="rrow"><b style="color:var(--bad)">To top up</b><b style="color:var(--bad)">${money(D.bal)}</b></div>` : D.bal < -0.005 ? `<div class="rrow"><b style="color:#2f8f6b">Refund after close</b><b style="color:#2f8f6b">${money(-D.bal)}</b></div>` : ""}</div>
+    <div class="gsb"><button class="btn ghost" data-gsx>Close</button><button class="btn rose" data-gspng>Save as image</button></div>`;
+  d.addEventListener("click", ev => { const b = ev.target.closest("button"); if (!b) return;
+    if (b.dataset.gsx !== undefined) d.remove();
+    if (b.dataset.gspng !== undefined) gSumPNG(D).catch(() => toast("Couldn't make the image. Take a screenshot instead")); });
+  document.body.appendChild(d);
+}
+async function gSumPNG(D) {
+  const W = 1080, P = 64, cv = document.createElement("canvas"), F = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif";
+  const L = [];   // [font, colour, text, gapBefore, rightText]
+  const add = (sz, wt, col, t, gap, right) => L.push({ f: `${wt} ${sz}px ${F}`, sz, col, t: String(t), gap: gap || 0, right });
+  add(30, 500, "#f7e3dc", D.title, 0); add(54, 800, "#fff", "My CNY gift order", 8);
+  add(30, 500, "#f7e3dc", (D.at ? "Saved " + D.at + " · " : "") + D.recips.length + " recipient" + (D.recips.length === 1 ? "" : "s"), 10);
+  const HEAD = L.length;
+  D.recips.forEach((r, k) => { add(36, 800, "#2b2b33", (k + 1) + ". " + r.n + (r.ph ? "  ·  " + r.ph : ""), k ? 40 : 30); add(29, 500, "#7b7680", r.addr + "  ·  " + r.d, 6);
+    r.items.forEach(i => add(32, 500, "#2b2b33", i.q + " × " + i.n + (i.al ? " 🍷" : ""), 8, money(i.p))); add(29, 500, "#7b7680", r.m ? "Card: “" + r.m + "”" : "No card message", 6); });
+  if (D.anyMe) { add(32, 800, "#2b2b33", "Your delivery address", 40); add(29, 500, "#7b7680", [D.my.a, D.my.u, D.my.pc ? "S" + D.my.pc : ""].filter(Boolean).join(" ") + (D.my.ph ? "  ·  " + D.my.ph : ""), 6); }
+  D.V.forEach(v => { add(32, 500, "#2b2b33", v.name + " items", 40, money(v.items)); add(32, 500, "#2b2b33", "Delivery: " + v.nLoc + " address" + (v.nLoc === 1 ? "" : "es") + ", " + v.free + " free", 8, money(v.fee)); });
+  add(38, 800, "#2b2b33", "Total", 16, money(D.total)); add(32, 500, "#2b2b33", "Paid", 8, money(D.paid));
+  if (D.bal > 0.005) add(32, 800, "#c0392b", "To top up", 8, money(D.bal)); else if (D.bal < -0.005) add(32, 800, "#2f8f6b", "Refund after close", 8, money(-D.bal));
+  add(27, 500, "#7b7680", "Edit in Xverse before " + D.closes + " if anything is wrong.", 40);
+  const x = cv.getContext("2d");
+  const wrap = l => { x.font = l.f; const max = W - 2 * P - (l.right ? 200 : 0), out = []; let cur = "";
+    l.t.split(" ").forEach(w => { const t = cur ? cur + " " + w : w; if (x.measureText(t).width > max && cur) { out.push(cur); cur = w; } else cur = t; }); out.push(cur); return out; };
+  let y = P; const lay = L.map((l, k) => { const ls = wrap(l); if (k === HEAD) y += 56; y += l.gap; const top = y; y += ls.length * l.sz * 1.32; return { l, ls, top }; });
+  const H = Math.ceil(y + P); cv.width = W; cv.height = H;
+  x.fillStyle = "#fffdf8"; x.fillRect(0, 0, W, H);
+  const hb = lay[HEAD - 1].top + lay[HEAD - 1].ls.length * lay[HEAD - 1].l.sz * 1.32 + 36, g = x.createLinearGradient(0, 0, W, hb);
+  g.addColorStop(0, "#2f3240"); g.addColorStop(1, "#c07f76"); x.fillStyle = g; x.fillRect(0, 0, W, hb);
+  x.textBaseline = "top";
+  lay.forEach(({ l, ls, top }) => { x.font = l.f; x.fillStyle = l.col; ls.forEach((t, j) => x.fillText(t, P, top + j * l.sz * 1.32));
+    if (l.right) { x.textAlign = "right"; x.fillText(l.right, W - P, top); x.textAlign = "left"; } });
+  const blob = await new Promise(ok => cv.toBlob(ok, "image/png"));
+  const file = new File([blob], "My CNY gift order.png", { type: "image/png" });
+  // phones: share sheet (Save Image → Photos); computers: download the file
+  if (matchMedia("(pointer: coarse)").matches && navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: "My CNY gift order" }); return; } catch (err) { if (err && err.name === "AbortError") return; } }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  toast("Image saved");
+}
 function giftBlock(e) {
   const G = e.gift || {}, cat = G.cat;
   const fromMine = m => { const o = JSON.parse(JSON.stringify((m && m.order) || gEmptyOrder())); o.consent = false; return gNorm(o); };
@@ -2294,7 +2369,7 @@ function giftBlock(e) {
     let h = `<p style="margin:8px 0 0;color:var(--ink)">For this recipient: <b>${n} item${n === 1 ? "" : "s"}</b>${n ? " · " + money(costOf(x.it)) : ""}</p>
       ${vs.length < 2 ? "" : `<div class="seg2" style="margin-top:10px">`}${vs.length < 2 ? "" : vs.map(v => `<button class="${st.tab === v ? "on" : ""}" data-gtab="${v}">${esc(vName(v))}</button>`).join("") + "</div>"}
       <input data-gq value="${esc(st.q)}" placeholder="Search items" style="margin-top:10px">`;
-    const row = i => { const k = x.it[i.c] || 0; return `<div class="qty gitem"><span>${esc(i.n)} <small>${money(i.p)}${i.p2 ? ` (2 or more: ${money(i.p2)} each)` : ""}${i.al ? " · 🍷 contains alcohol" : ""}</small>${i.x ? `<br><small class="gx">${esc(i.x)}</small>` : ""}</span>
+    const row = i => { const k = x.it[i.c] || 0, im = gImg(i); return `<div class="qty gitem">${im ? `<button class="gth" data-gimg="${i.c}" aria-label="View picture"><img src="${esc(gSized(im, 200))}" alt="" loading="lazy"></button>` : ""}<span>${esc(i.n)} <small>${money(i.p)}${i.p2 ? ` (2 or more: ${money(i.p2)} each)` : ""}${i.al ? " · 🍷 contains alcohol" : ""}</small>${i.x ? `<br><small class="gx">${esc(i.x)}</small>` : ""}</span>
       <span class="st"><button data-gi="${i.c}" data-d="-1"${!k || locked ? " disabled" : ""}>−</button><b>${k}</b><button data-gi="${i.c}" data-d="1"${locked ? " disabled" : ""}>+</button></span></div>
       ${k >= 2 ? `<p class="gtip" style="margin:6px 0 4px">${k} × to the same address.<br>For different clients, use "+ Add another address" below.</p>` : ""}
       ${k && i.ch.length ? pickRows(x, i) : ""}`; };
@@ -2360,14 +2435,14 @@ function giftBlock(e) {
         <div class="btns" style="margin:0 0 14px"><button class="btn ghost" data-gcancel>Cancel</button><button class="btn rose" data-gok>${many ? "Save " + blocks.length + " recipients" : "Save recipient"}</button></div>`;
     }
     const M = st.who ? st.m : st.M, calc = giftCalc(cat, st.o);
-    h += `<div class="card" style="text-align:left"><b>${st.who ? esc(((e.fill || []).find(p => p.n === st.who) || {}).a || "") + "'s order" : M && M.status === "ordered" ? "Your order" : "Place your order"}</b><p style="margin:2px 0 0">${locked ? "Orders closed" : "Closes " + esc(closesText(e))}</p>${st.draft && !st.who ? `<p style="margin:6px 0 0;color:var(--rose2);font-weight:600">You have unsaved changes on this phone.</p>` : ""}</div>`;
+    h += `<div class="card" style="text-align:left"><b>${st.who ? esc(((e.fill || []).find(p => p.n === st.who) || {}).a || "") + "'s order" : M && M.status === "ordered" ? "Your order" : "Place your order"}</b><p style="margin:2px 0 0">${locked ? "Orders closed" : "Closes " + esc(closesText(e))}</p>${st.draft && !st.who ? `<p style="margin:6px 0 0;color:var(--rose2);font-weight:600">You have unsaved changes on this phone.</p>` : ""}${M && M.status === "ordered" && M.order ? `<button class="calbtn" data-gsumv>View order summary${st.draft && !st.who ? " (last saved)" : ""}</button>` : ""}</div>`;
     // step 1: recipients
     const anyMe = st.o.recips.some(r => r.me);
     h += `<div class="card" style="text-align:left"><b>Step 1 · Recipients${st.o.recips.length ? " (" + st.o.recips.length + ")" : ""}</b>
       ${cat.card && !locked ? `<div class="swr" style="margin-top:6px"><span style="font-size:13.5px">Use the same card message for all recipients</span><button class="sw${st.o.cardAll ? " on" : ""}" data-gcall></button></div>
         ${st.o.cardAll ? `<div class="fm"><textarea data-gcm placeholder="Card message for every recipient">${esc(st.o.cardMsg)}</textarea></div>` : ""}` : ""}
       ${st.o.recips.map((r, i) => `<div class="rrow" style="align-items:flex-start"><span><b>${esc(r.n)}</b><br><small>${itemsText(r.it, r.pk)}</small><br><small>${esc(r.me ? "Deliver to me" : [r.a, r.u, r.pc].filter(Boolean).join(" "))} · ${esc(r.d ? gDay(r.d) : "no date")}</small>${locked ? "" : `<br><button class="linkbtn" data-grd="${i}">Same gift for another client</button>`}</span><span style="white-space:nowrap">${money(calc.per[i] || 0)}${locked ? "" : `<br><button class="linkbtn" data-gre="${i}">Edit</button> · <button class="linkbtn" data-grx="${i}" style="color:var(--bad)">Remove</button>`}</span></div>`).join("")}
-      ${locked ? "" : `<button class="calbtn" data-gradd>+ Add recipient</button>`}</div>`;
+      ${locked ? "" : `${st.o.recips.length ? `<p style="margin:10px 0 0;font-size:13.5px;color:var(--muted)">Different gift for another client? Tap "+ Add recipient" again.</p>` : ""}<button class="calbtn" data-gradd>+ Add recipient</button>`}</div>`;
     if (anyMe) h += `<div class="card fm" style="text-align:left"><b>Your delivery address</b><p style="margin:2px 0 0">For the gifts marked "Deliver to me".</p>
       <label>Address</label><input data-gmy="a" value="${esc(st.o.my.a)}" maxlength="200"${locked ? " disabled" : ""}>
       <div class="two"><div><label>Unit</label><input data-gmy="u" value="${esc(st.o.my.u)}" maxlength="20"${locked ? " disabled" : ""}></div><div><label>Postal code</label><input data-gmy="pc" value="${esc(st.o.my.pc)}" maxlength="6" inputmode="numeric"${locked ? " disabled" : ""}></div></div>
@@ -2431,6 +2506,8 @@ function wireGift(e, rb, redraw) {
     if (D.gtab) { st.tab = D.gtab; st.q = ""; return redraw(); }
     if (D.gi) { const x = st.edit.x, k = Math.max(0, Math.min(99, (x.it[D.gi] || 0) + +D.d)); if (k) x.it[D.gi] = k; else { delete x.it[D.gi]; delete x.pk[D.gi]; } return redraw(); }
     if (D.gfold !== undefined) { st.open[D.gfold] = !st.open[D.gfold]; return redraw(); }
+    if (D.gimg !== undefined) { const it = rb.by[D.gimg]; if (it) gView(it); return; }
+    if (D.gsumv !== undefined) return gSumShow(e, st.who ? st.m : st.M, false);
     if (D.gradd !== undefined) {
       const last = o().recips[o().recips.length - 1];
       st.edit = { k: "rec", i: -1, x: Object.assign(gBlank(last ? last.d : ""), { t: "", it: {}, pk: {} }), more: [] };
@@ -2502,8 +2579,8 @@ function wireGift(e, rb, redraw) {
       }
       let g = r.gift;
       if (st.file) { try { g = (await giftSendProof(e, st.file, st.who || "")).gift || g; st.file = null; } catch (err) { toast("Saved, but the screenshot didn't upload. Try again"); } }
-      if (st.who) { st.m = g; st.o.consent = false; redraw(); return toast("Saved for " + ((e.fill || []).find(p => p.n === st.who) || {}).a); }
-      e.mine = r.mine; e.gift.mine = g; st.drop(); saveItems(); renderEvents(); openEvent(e.id);
+      if (st.who) { st.m = g; st.o.consent = false; redraw(); gSumShow(e, g, true); return toast("Saved for " + ((e.fill || []).find(p => p.n === st.who) || {}).a); }
+      e.mine = r.mine; e.gift.mine = g; st.drop(); saveItems(); renderEvents(); openEvent(e.id); gSumShow(e, g, true);
       return toast("Order saved");
     }
   };
@@ -3442,7 +3519,7 @@ const RESOLVE = new URLSearchParams(location.search).get("resolve");
 if (RESOLVE) resolvePage(RESOLVE); else openApp();
 
 // ---- update checker: open copies (Home Screen app / old tab) move to the latest published version ----
-const XV_BUILD = "9396ed3c5d";
+const XV_BUILD = "98bd1977a4";
 const UPD = { last: 0, ready: "" };
 (() => { const q = new URLSearchParams(location.search); if (!q.has("xvv")) return; q.delete("xvv"); const s = q.toString();
   try { history.replaceState(history.state, "", location.pathname + (s ? "?" + s : "") + location.hash); } catch (e) {} })();
