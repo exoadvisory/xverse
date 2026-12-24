@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="xv-build" content="8e78a810ef">
+<meta name="xv-build" content="fda56c00e7">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#15161f">
 <meta name="apple-mobile-web-app-title" content="Xverse">
@@ -327,6 +327,10 @@ details.more2 summary{cursor:pointer;color:var(--muted);font-size:13px;font-weig
 .matte .over h3{margin:6px 0 4px}.matte .over p{color:var(--muted);font-size:14px;margin:0 0 14px}
 .prevbar{background:#2f3240;color:#fff;text-align:center;font-size:13px;font-weight:600;padding:8px}
 .gitem .gx{color:var(--muted);font-size:12px;line-height:1.35}.gpick{padding:2px 0 10px 12px;border-left:3px solid #f3ede2;margin:0 0 6px}.gpick label{margin:8px 0 4px}
+.gfold{border:1px solid var(--line);border-radius:12px;margin-top:10px;background:#fff;overflow:hidden}.gfold.sub{margin:8px 0 2px;border-color:#efe7da;background:#fcfaf6}
+.gfh{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;padding:12px;text-align:left;font:inherit;font-weight:700;font-size:14.5px;color:var(--ink);cursor:pointer;line-height:1.3}
+.gfh span{flex:1}.gfh small{font-weight:500;color:var(--muted);font-size:12.5px}.gfh small b{color:var(--rose2)}.gfh i{font-style:normal;color:var(--muted);font-size:13px}.gfb{padding:0 12px 8px}.gfold.sub .gfh{font-size:14px;padding:10px 12px}
+.gtip{margin:0 0 6px;padding:8px 10px;background:#fbf1ec;border-radius:10px;font-size:13px;color:var(--ink);line-height:1.45}.gblk{border-top:1px solid #f1ece4;margin-top:12px;padding-top:10px}
 .gsum{margin-top:10px}.gsum>b{display:block;margin-bottom:2px}.gtot{border-top:1px solid var(--line);margin-top:6px}.gnote{margin:10px 0 0;padding:10px 12px;background:#fbf1ec;border-radius:12px;color:var(--ink);line-height:1.5}
 .gcons{display:flex;gap:10px;align-items:flex-start;text-align:left;border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px 12px;margin-top:12px;font:inherit;font-size:13px;line-height:1.45;color:var(--ink);cursor:pointer;width:100%}
 .gcons i{flex:none;width:20px;height:20px;border-radius:6px;border:2px solid #cfc6b8;margin-top:1px}.gcons.on i{background:var(--rose2);border-color:var(--rose2)}.gcons.on i::after{content:"✓";color:#fff;font-style:normal;font-weight:800;font-size:13px;display:block;text-align:center;line-height:16px}
@@ -2226,7 +2230,7 @@ function wireRespond(e, rb, redraw) {
   P.addEventListener("click", onClick); P.addEventListener("input", onInput); P.addEventListener("change", onChange);
   P._rs = { c: onClick, i: onInput, h: onChange };
 }
-// ----- gift orders (CNY client gifts): gift types → recipients → summary & payment -----
+// ----- gift orders (CNY client gifts): recipients (one gift, one or more addresses) → summary & payment -----
 // Prices and the pooled delivery rule mirror the server's giftCalc_ (the server's total is the one that counts).
 function giftCalc(cat, order) {
   const by = {}; cat.items.forEach(i => by[i.c] = i);
@@ -2253,36 +2257,62 @@ function giftCalc(cat, order) {
   return { V, per, items: Math.round(items * 100) / 100, fees: Math.round(fees * 100) / 100, total: Math.round((items + fees) * 100) / 100 };
 }
 const gDay = d => { const t = new Date(d + "T12:00:00+08:00"); return t.toLocaleDateString("en-SG", { weekday: "short", day: "numeric", month: "short", timeZone: "Asia/Singapore" }); };
-const gId = () => "t" + Math.random().toString(36).slice(2, 8);
+const gBlank = d => ({ n: "", ph: "", me: false, a: "", u: "", pc: "", s: false, d: d || "", m: "" });
 const gEmptyOrder = () => ({ types: [], recips: [], my: { a: "", u: "", pc: "", ph: "" }, consent: false });
+// orders saved with the old "gift types" step: copy each type's items onto its recipients, then drop the types
+// cardAll / cardMsg ("same card message for all recipients") live on the phone only and are stripped before saving
+function gNorm(o) {
+  o.my = o.my || { a: "", u: "", pc: "", ph: "" }; o.recips = o.recips || [];
+  const T = {}; (o.types || []).forEach(t => T[t.id] = t);
+  o.recips.forEach(r => { if (r.t && T[r.t]) { r.it = JSON.parse(JSON.stringify(T[r.t].it || {})); r.pk = JSON.parse(JSON.stringify(T[r.t].pk || {})); } r.t = ""; r.it = r.it || {}; r.pk = r.pk || {}; });
+  o.types = [];
+  if (o.cardAll === undefined) { const m0 = (o.recips[0] || {}).m || ""; o.cardAll = o.recips.length > 1 && !!m0.trim() && o.recips.every(r => (r.m || "") === m0); o.cardMsg = o.cardAll ? m0 : ""; }
+  o.cardMsg = o.cardMsg || "";
+  return o;
+}
 function giftBlock(e) {
   const G = e.gift || {}, cat = G.cat;
-  const fromMine = m => { const o = JSON.parse(JSON.stringify((m && m.order) || gEmptyOrder())); o.my = o.my || { a: "", u: "", pc: "", ph: "" }; o.consent = false; o.recips.forEach(r => { r.it = r.it || {}; r.pk = r.pk || {}; }); return o; };
+  const fromMine = m => { const o = JSON.parse(JSON.stringify((m && m.order) || gEmptyOrder())); o.consent = false; return gNorm(o); };
   const GM = S.preview ? null : G.mine;
   const st = { o: fromMine(GM), M: GM || null, edit: null, file: null, who: "", tab: "", q: "", gift: true };
   const canFill = S.me && S.me.core && !S.preview && (e.fill || []).length > 0, myA = (S.me && S.me.alias) || "me";
   st.need = canFill && e.aud === false;
   const DK = "xv-gift-" + e.id;
-  if (!S.preview) { try { const d = JSON.parse(localStorage.getItem(DK) || "null"); if (d && d.o && (!st.M || !st.M.at || d.at > Date.parse(st.M.at))) { st.o = d.o; st.draft = true; } } catch (x) {} }
+  if (!S.preview) { try { const d = JSON.parse(localStorage.getItem(DK) || "null"); if (d && d.o && (!st.M || !st.M.at || d.at > Date.parse(st.M.at))) { st.o = gNorm(d.o); st.draft = true; } } catch (x) {} }
   st.keep = () => { if (S.preview || st.who) return; try { localStorage.setItem(DK, JSON.stringify({ at: Date.now(), o: st.o })); } catch (x) {} };
   st.drop = () => { try { localStorage.removeItem(DK); } catch (x) {} };
   const by = {}; (cat ? cat.items : []).forEach(i => by[i.c] = i);
   const vName = v => cat.vendors[v] ? cat.vendors[v].name : v;
   const itemsText = (it, pk) => Object.keys(it || {}).filter(c => by[c]).map(c => `${it[c]} × ${by[c].n}${(pk || {})[c] && pk[c].length ? ` <small>(${pk[c].map(p => esc((by[p] || {}).n || p)).join(", ")})</small>` : ""}`).join("<br>");
   const costOf = (it) => Object.keys(it || {}).reduce((s, c) => s + (by[c] ? by[c].p * it[c] : 0), 0);
-  // the item picker (a gift type, or a recipient's custom items)
+  // the item picker for a recipient's gift (folds by the Products "Group" column; search shows a flat list)
   const picker = (x, locked) => {
     const vs = Object.keys(cat.vendors); if (!st.tab) st.tab = vs[0];
     const q = st.q.trim().toLowerCase();
     const list = cat.items.filter(i => i.v === st.tab && !/choice only/i.test(i.note) && (!q || (i.n + " " + i.x).toLowerCase().includes(q)));
     const n = Object.values(x.it).reduce((s, k) => s + k, 0);
     let h = `<p style="margin:8px 0 0;color:var(--ink)"><b>${n} item${n === 1 ? "" : "s"}</b>${n ? " · " + money(costOf(x.it)) : ""}</p>
-      <div class="seg2" style="margin-top:10px">${vs.map(v => `<button class="${st.tab === v ? "on" : ""}" data-gtab="${v}">${esc(vName(v))}</button>`).join("")}</div>
+      ${vs.length < 2 ? "" : `<div class="seg2" style="margin-top:10px">`}${vs.length < 2 ? "" : vs.map(v => `<button class="${st.tab === v ? "on" : ""}" data-gtab="${v}">${esc(vName(v))}</button>`).join("") + "</div>"}
       <input data-gq value="${esc(st.q)}" placeholder="Search items" style="margin-top:10px">`;
-    h += list.map(i => { const k = x.it[i.c] || 0; return `<div class="qty gitem"><span>${esc(i.n)} <small>${money(i.p)}${i.p2 ? ` (2 or more: ${money(i.p2)} each)` : ""}${i.al ? " · 🍷 contains alcohol" : ""}</small>${i.x ? `<br><small class="gx">${esc(i.x)}</small>` : ""}</span>
+    const row = i => { const k = x.it[i.c] || 0; return `<div class="qty gitem"><span>${esc(i.n)} <small>${money(i.p)}${i.p2 ? ` (2 or more: ${money(i.p2)} each)` : ""}${i.al ? " · 🍷 contains alcohol" : ""}</small>${i.x ? `<br><small class="gx">${esc(i.x)}</small>` : ""}</span>
       <span class="st"><button data-gi="${i.c}" data-d="-1"${!k || locked ? " disabled" : ""}>−</button><b>${k}</b><button data-gi="${i.c}" data-d="1"${locked ? " disabled" : ""}>+</button></span></div>
-      ${k && i.ch.length ? pickRows(x, i) : ""}`; }).join("") || `<p style="margin:10px 0 0">No items found.</p>`;
-    return h;
+      ${k && i.ch.length ? pickRows(x, i) : ""}`; };
+    if (q || !list.length) return h + (list.map(row).join("") || `<p style="margin:10px 0 0">No items found.</p>`);
+    // folds from the Products "Group" column: "Section" or "Section › Sub-section", in sheet order
+    const tops = [], T = {};
+    list.forEach(i => { const [a, b] = String(i.g || "Other").split(" › ").map(z => z.trim());
+      if (!T[a]) { T[a] = { a, items: [], subs: [], S: {} }; tops.push(T[a]); }
+      const t = T[a]; if (b) { if (!t.S[b]) { t.S[b] = { b, items: [] }; t.subs.push(t.S[b]); } t.S[b].items.push(i); } else t.items.push(i); });
+    const allOf = t => t.items.concat(...t.subs.map(z => z.items));
+    if (!st.open) { st.open = {}; tops.forEach(t => { if (allOf(t).some(i => x.it[i.c])) st.open[t.a] = 1; t.subs.forEach(z => { if (z.items.some(i => x.it[i.c])) st.open[t.a + " › " + z.b] = 1; }); }); }
+    // the server sends groups lower-cased: show the approved wording for known folds, else capitalise the first letter
+    const GL = { "mandarin oranges gift box": "Mandarin Oranges Gift Box", "mandarin oranges hamper": "Mandarin Oranges Hamper", "premium hampers · best handed over in person": "Premium hampers · best handed over in person" };
+    const lbl = a => GL[a.toLowerCase()] || (a.charAt(0).toUpperCase() + a.slice(1));
+    const icon = a => /orange.*box/i.test(a) ? "🍊 " : /orange/i.test(a) ? "🎁 " : /in person/i.test(a) ? "🤝 " : "";
+    const fold = (key, label, arr, inner, sub) => { const on = !!st.open[key], k = arr.filter(i => x.it[i.c]).length;
+      return `<div class="gfold${sub ? " sub" : ""}"><button class="gfh" data-gfold="${esc(key)}"><span>${label}<br><small>${arr.length} item${arr.length === 1 ? "" : "s"}${k ? ` · <b>${k} picked</b>` : ""}</small></span><i>${on ? "▾" : "▸"}</i></button>${on ? `<div class="gfb">${inner()}</div>` : ""}</div>`; };
+    return h + tops.map(t => fold(t.a, icon(t.a) + esc(lbl(t.a)), allOf(t), () => (/in person/i.test(t.a) ? `<p class="gtip">Tip: choose "Deliver to me" and hand it over yourself.</p>` : "")
+      + t.items.map(row).join("") + t.subs.map(z => fold(t.a + " › " + z.b, esc(lbl(z.b)), z.items, () => z.items.map(row).join(""), true)).join(""))).join("");
   };
   const pickRows = (x, i) => {
     const cur = x.pk[i.c] || []; let k = 0, h = `<div class="gpick">`;
@@ -2294,7 +2324,6 @@ function giftBlock(e) {
   };
   const slotsOf = c => by[c].ch.reduce((s, x) => s + x.k, 0);
   const picksOk = x => Object.keys(x.it).every(c => !by[c] || !by[c].ch.length || ((x.pk[c] || []).filter(Boolean).length === slotsOf(c)));
-  const typeName = id => ((st.o.types.find(t => t.id === id) || {}).n) || "";
   const html = () => {
     if (!cat) return `<div class="card"><p style="margin:0">${G.error ? "Couldn't load the gift list. Please try again later." : "Loading…"}</p></div>`;
     const locked = e.closed || e.status === "cancelled";
@@ -2305,51 +2334,45 @@ function giftBlock(e) {
       if (st.loading) return h + `<p style="text-align:center;margin:0 0 14px">Loading…</p>`;
       if (st.need && !st.who) return h;
     }
-    // --- editing a gift type ---
-    if (st.edit && st.edit.k === "type") {
-      const t = st.edit.x;
-      return h + `<div class="card fm qcard" style="text-align:left"><b>${st.edit.i < 0 ? "New gift type" : "Edit gift type"}</b>
-        <label>Name</label><input data-gtn value="${esc(t.n)}" maxlength="60" placeholder="e.g. Festive Classic">
-        <label>Items</label>${picker(t, locked)}</div>
-        <div class="btns" style="margin:0 0 14px"><button class="btn ghost" data-gcancel>Cancel</button><button class="btn rose" data-gok>Save gift type</button></div>`;
-    }
-    // --- editing a recipient ---
+    // --- adding / editing a recipient: the gift first, then one or more addresses for it ---
     if (st.edit && st.edit.k === "rec") {
-      const r = st.edit.x, prev = st.o.recips.filter((x, i) => i !== st.edit.i && !x.me && x.a).slice(-1)[0];
+      const r = st.edit.x, blocks = [r].concat(st.edit.more), many = blocks.length > 1;
+      const blk = (b, bi) => {
+        const prev = st.o.recips.filter((x, i) => i !== st.edit.i && !x.me && x.a).concat(blocks.slice(0, bi).filter(x => !x.me && x.a)).slice(-1)[0];
+        return `<div class="${bi ? "gblk" : ""}">${many ? `<div class="rrow" style="margin:0;padding:0"><b>Recipient ${bi + 1}</b>${bi ? `<button class="linkbtn" data-gbx="${bi}" style="color:var(--bad)">Remove</button>` : ""}</div>` : ""}
+        <label>Recipient name</label><input data-gr="n" data-gb="${bi}" value="${esc(b.n)}" maxlength="80">
+        <label>Phone</label><input data-gr="ph" data-gb="${bi}" value="${esc(b.ph)}" maxlength="20" inputmode="tel" placeholder="${b.me ? "Optional" : "For the delivery"}">
+        <label>Deliver to</label><div class="seg2"><button class="${b.me ? "" : "on"}" data-gme="0" data-gb="${bi}">This address</button><button class="${b.me ? "on" : ""}" data-gme="1" data-gb="${bi}">Deliver to me</button></div>
+        ${b.me ? `<p style="margin:6px 0 0">We deliver to you, and you pass the gift to your client.</p>` : `
+          ${prev && !b.a ? `<button class="calbtn" data-gsame data-gb="${bi}">Same address as ${esc(prev.n)}</button>` : ""}
+          <label>Address</label><input data-gr="a" data-gb="${bi}" value="${esc(b.a)}" maxlength="200" placeholder="Block / street">
+          <div class="two"><div><label>Unit</label><input data-gr="u" data-gb="${bi}" value="${esc(b.u)}" maxlength="20" placeholder="#01-23"></div><div><label>Postal code</label><input data-gr="pc" data-gb="${bi}" value="${esc(b.pc)}" maxlength="6" inputmode="numeric"></div></div>
+          <div class="swr" style="margin-top:8px"><span style="font-size:13.5px">Sentosa, MBS, Changi Airport or Tuas address? Tick here:<br><small style="color:var(--muted)">vendor may add a surcharge, EXO will confirm with you.</small></span><button class="sw${b.s ? " on" : ""}" data-gsur data-gb="${bi}"></button></div>`}
+        <label>Preferred delivery date</label><select data-gr="d" data-gb="${bi}"><option value="">Choose a date</option>${cat.dates.map(d => `<option value="${d}"${b.d === d ? " selected" : ""}>${esc(gDay(d))}</option>`).join("")}</select>
+        ${cat.card ? (st.o.cardAll ? `<p style="margin:8px 0 0"><small>Card message: the same for all recipients (set in Step 1).</small></p>` : `<label>Card message (optional)</label><textarea data-gr="m" data-gb="${bi}">${esc(b.m)}</textarea>`) : ""}</div>`;
+      };
       return h + `<div class="card fm qcard" style="text-align:left"><b>${st.edit.i < 0 ? "Add recipient" : "Edit recipient"}</b>
-        <label>Recipient name</label><input data-gr="n" value="${esc(r.n)}" maxlength="80">
-        <label>Phone</label><input data-gr="ph" value="${esc(r.ph)}" maxlength="20" inputmode="tel" placeholder="${r.me ? "Optional" : "For the delivery"}">
-        <label>Gift type</label><select data-grt><option value="">Custom items</option>${st.o.types.map(t => `<option value="${t.id}"${r.t === t.id ? " selected" : ""}>${esc(t.n)}</option>`).join("")}</select>
-        ${r.t ? `<p style="margin:6px 0 0"><small>${itemsText((st.o.types.find(t => t.id === r.t) || {}).it, (st.o.types.find(t => t.id === r.t) || {}).pk)}</small></p>` : picker(r, locked)}
-        <label>Deliver to</label><div class="seg2"><button class="${r.me ? "" : "on"}" data-gme="0">This address</button><button class="${r.me ? "on" : ""}" data-gme="1">Deliver to me</button></div>
-        ${r.me ? `<p style="margin:6px 0 0">We deliver to you, and you pass the gift to your client.</p>` : `
-          ${prev && !r.a ? `<button class="calbtn" data-gsame>Same address as ${esc(prev.n)}</button>` : ""}
-          <label>Address</label><input data-gr="a" value="${esc(r.a)}" maxlength="200" placeholder="Block / street">
-          <div class="two"><div><label>Unit</label><input data-gr="u" value="${esc(r.u)}" maxlength="20" placeholder="#01-23"></div><div><label>Postal code</label><input data-gr="pc" value="${esc(r.pc)}" maxlength="6" inputmode="numeric"></div></div>
-          <div class="swr" style="margin-top:8px"><span style="font-size:13.5px">Sentosa, MBS, Changi Airport or Tuas address? Tick here:<br><small style="color:var(--muted)">vendor may add a surcharge, EXO will confirm with you.</small></span><button class="sw${r.s ? " on" : ""}" data-gsur></button></div>`}
-        <label>Preferred delivery date</label><select data-gr="d"><option value="">Choose a date</option>${cat.dates.map(d => `<option value="${d}"${r.d === d ? " selected" : ""}>${esc(gDay(d))}</option>`).join("")}</select>
-        ${cat.card ? `<label>Card message (optional)</label><textarea data-gr="m">${esc(r.m)}</textarea>` : ""}</div>
-        <div class="btns" style="margin:0 0 14px"><button class="btn ghost" data-gcancel>Cancel</button><button class="btn rose" data-gok>Save recipient</button></div>`;
+        <label>Gift</label>${picker(r, locked)}</div>
+        <div class="card fm qcard" style="text-align:left">${blocks.map(blk).join("")}
+        <button class="calbtn" data-gbadd>+ Add another address (same gift)</button></div>
+        <div class="btns" style="margin:0 0 14px"><button class="btn ghost" data-gcancel>Cancel</button><button class="btn rose" data-gok>${many ? "Save " + blocks.length + " recipients" : "Save recipient"}</button></div>`;
     }
     const M = st.who ? st.m : st.M, calc = giftCalc(cat, st.o);
     h += `<div class="card" style="text-align:left"><b>${st.who ? esc(((e.fill || []).find(p => p.n === st.who) || {}).a || "") + "'s order" : M && M.status === "ordered" ? "Your order" : "Place your order"}</b><p style="margin:2px 0 0">${locked ? "Orders closed" : "Closes " + esc(closesText(e))}</p>${st.draft && !st.who ? `<p style="margin:6px 0 0;color:var(--rose2);font-weight:600">You have unsaved changes on this phone.</p>` : ""}</div>`;
-    // step 1
-    h += `<div class="card" style="text-align:left"><b>Step 1 · My gift types</b>
-      <p style="margin:4px 0 0">Create a gift type for each kind of gift you send,<br>e.g. "Festive Classic" or "Something Sweet".</p><p style="margin:4px 0 0">Then pick one for each client in step 2.</p>
-      ${st.o.types.map((t, i) => `<div class="rrow" style="align-items:flex-start"><span><b>${esc(t.n)}</b><br><small>${itemsText(t.it, t.pk)}</small></span><span style="white-space:nowrap">${money(costOf(t.it))}${locked ? "" : `<br><button class="linkbtn" data-gte="${i}">Edit</button> · <button class="linkbtn" data-gtx="${i}" style="color:var(--bad)">Remove</button>`}</span></div>`).join("")}
-      ${locked ? "" : `<button class="calbtn" data-gtadd>+ New gift type</button>`}</div>`;
-    // step 2
+    // step 1: recipients
     const anyMe = st.o.recips.some(r => r.me);
-    h += `<div class="card" style="text-align:left"><b>Step 2 · Recipients${st.o.recips.length ? " (" + st.o.recips.length + ")" : ""}</b>
-      ${st.o.recips.map((r, i) => `<div class="rrow" style="align-items:flex-start"><span><b>${esc(r.n)}</b> · ${esc(r.t ? typeName(r.t) : "Custom items")}<br><small>${esc(r.me ? "Deliver to me" : [r.a, r.u, r.pc].filter(Boolean).join(" "))} · ${esc(r.d ? gDay(r.d) : "no date")}</small></span><span style="white-space:nowrap">${money(calc.per[i] || 0)}${locked ? "" : `<br><button class="linkbtn" data-gre="${i}">Edit</button> · <button class="linkbtn" data-grx="${i}" style="color:var(--bad)">Remove</button>`}</span></div>`).join("")}
+    h += `<div class="card" style="text-align:left"><b>Step 1 · Recipients${st.o.recips.length ? " (" + st.o.recips.length + ")" : ""}</b>
+      ${cat.card && !locked ? `<div class="swr" style="margin-top:6px"><span style="font-size:13.5px">Use the same card message for all recipients</span><button class="sw${st.o.cardAll ? " on" : ""}" data-gcall></button></div>
+        ${st.o.cardAll ? `<div class="fm"><textarea data-gcm placeholder="Card message for every recipient">${esc(st.o.cardMsg)}</textarea></div>` : ""}` : ""}
+      ${st.o.recips.map((r, i) => `<div class="rrow" style="align-items:flex-start"><span><b>${esc(r.n)}</b><br><small>${itemsText(r.it, r.pk)}</small><br><small>${esc(r.me ? "Deliver to me" : [r.a, r.u, r.pc].filter(Boolean).join(" "))} · ${esc(r.d ? gDay(r.d) : "no date")}</small>${locked ? "" : `<br><button class="linkbtn" data-grd="${i}">Same gift for another client</button>`}</span><span style="white-space:nowrap">${money(calc.per[i] || 0)}${locked ? "" : `<br><button class="linkbtn" data-gre="${i}">Edit</button> · <button class="linkbtn" data-grx="${i}" style="color:var(--bad)">Remove</button>`}</span></div>`).join("")}
       ${locked ? "" : `<button class="calbtn" data-gradd>+ Add recipient</button>`}</div>`;
     if (anyMe) h += `<div class="card fm" style="text-align:left"><b>Your delivery address</b><p style="margin:2px 0 0">For the gifts marked "Deliver to me".</p>
       <label>Address</label><input data-gmy="a" value="${esc(st.o.my.a)}" maxlength="200"${locked ? " disabled" : ""}>
       <div class="two"><div><label>Unit</label><input data-gmy="u" value="${esc(st.o.my.u)}" maxlength="20"${locked ? " disabled" : ""}></div><div><label>Postal code</label><input data-gmy="pc" value="${esc(st.o.my.pc)}" maxlength="6" inputmode="numeric"${locked ? " disabled" : ""}></div></div>
       <label>Your phone</label><input data-gmy="ph" value="${esc(st.o.my.ph)}" maxlength="20" inputmode="tel"${locked ? " disabled" : ""}></div>`;
-    // step 3
+    // step 2
     const vs = Object.keys(cat.vendors).filter(v => calc.V[v].items > 0);
-    h += `<div class="card" style="text-align:left"><b>Step 3 · Summary & payment</b>
+    h += `<div class="card" style="text-align:left"><b>Step 2 · Summary & payment</b>
       ${vs.length ? vs.map(v => { const x = calc.V[v], R = cat.vendors[v]; return `<div class="gsum"><b>${esc(R.name)}</b><div class="rrow"><span>Items</span><span>${money(x.items)}</span></div>
         <div class="rrow"><span>Delivery: ${x.nLoc} address${x.nLoc === 1 ? "" : "es"}, ${x.free} free<br><small>1 free per ${money(R.per)} spent${x.paidLoc ? ` · ${x.paidLoc} × ${money(R.fee)}` : ""}</small></span><span>${money(x.fee)}</span></div></div>`; }).join("")
         + `<div class="rrow gtot"><b>Total to pay EXO</b><b>${money(calc.total)}</b></div>` : `<p style="margin:6px 0 0">Add your recipients to see the total.</p>`}`;
@@ -2391,7 +2414,7 @@ async function giftSendProof(e, file, forName) {
   if (!d.ok) throw new Error(d.error);
   return d;
 }
-const GIFT_ERR = { gift_consent: "Please tick the consent box in step 3", gift_no_recipients: "Please add at least one recipient", gift_name: "Please add the recipient's name",
+const GIFT_ERR = { gift_consent: "Please tick the consent box in step 2", gift_no_recipients: "Please add at least one recipient", gift_name: "Please add the recipient's name",
   gift_phone: "Please add a valid phone number", gift_address: "Please add the address", gift_postal: "Please add a 6-digit postal code", gift_date: "Please choose a delivery date",
   gift_type: "Please choose a gift type", gift_empty: "Please pick at least one item", gift_picks: "Please make all the choices for the gift set", gift_type_name: "Please name the gift type",
   gift_my_address: "Please add your delivery address and phone (for \"Deliver to me\")", gift_qty: "Max 99 of an item", gift_too_many: "Max 300 recipients", gift_choice_only: "That item comes with The Imperial Treasure Chest only",
@@ -2405,47 +2428,49 @@ function wireGift(e, rb, redraw) {
     const D = b.dataset;
     if (D.gtab) { st.tab = D.gtab; st.q = ""; return redraw(); }
     if (D.gi) { const x = st.edit.x, k = Math.max(0, Math.min(99, (x.it[D.gi] || 0) + +D.d)); if (k) x.it[D.gi] = k; else { delete x.it[D.gi]; delete x.pk[D.gi]; } return redraw(); }
-    if (D.gtadd !== undefined) { st.edit = { k: "type", i: -1, x: { id: gId(), n: "", it: {}, pk: {} } }; st.q = ""; redraw(); return P.querySelector("#rsArea").scrollIntoView({ block: "start" }); }
-    if (D.gte !== undefined) { st.edit = { k: "type", i: +D.gte, x: JSON.parse(JSON.stringify(o().types[+D.gte])) }; st.q = ""; redraw(); return P.querySelector("#rsArea").scrollIntoView({ block: "start" }); }
-    if (D.gtx !== undefined) {
-      const t = o().types[+D.gtx], used = o().recips.filter(r => r.t === t.id).length;
-      if (!confirm(used ? `Remove "${t.n}"? ${used} recipient${used === 1 ? "" : "s"} use it and will need a new gift type.` : `Remove "${t.n}"?`)) return;
-      o().types.splice(+D.gtx, 1); o().recips.forEach(r => { if (r.t === t.id) r.t = ""; }); return changed();
-    }
+    if (D.gfold !== undefined) { st.open[D.gfold] = !st.open[D.gfold]; return redraw(); }
     if (D.gradd !== undefined) {
       const last = o().recips[o().recips.length - 1];
-      st.edit = { k: "rec", i: -1, x: { n: "", ph: "", t: o().types.length ? o().types[0].id : "", it: {}, pk: {}, me: false, a: "", u: "", pc: "", s: false, d: last ? last.d : "", m: "" } };
-      st.q = ""; redraw(); return P.querySelector("#rsArea").scrollIntoView({ block: "start" });
+      st.edit = { k: "rec", i: -1, x: Object.assign(gBlank(last ? last.d : ""), { t: "", it: {}, pk: {} }), more: [] };
+      st.q = ""; st.open = null; redraw(); return P.querySelector("#rsArea").scrollIntoView({ block: "start" });
     }
-    if (D.gre !== undefined) { st.edit = { k: "rec", i: +D.gre, x: JSON.parse(JSON.stringify(o().recips[+D.gre])) }; st.q = ""; redraw(); return P.querySelector("#rsArea").scrollIntoView({ block: "start" }); }
+    if (D.grd !== undefined) {
+      const src = o().recips[+D.grd];
+      st.edit = { k: "rec", i: -1, x: Object.assign(gBlank(src.d), { t: "", it: JSON.parse(JSON.stringify(src.it || {})), pk: JSON.parse(JSON.stringify(src.pk || {})) }), more: [] };
+      st.q = ""; st.open = null; redraw(); return P.querySelector("#rsArea").scrollIntoView({ block: "start" });
+    }
+    if (D.gre !== undefined) { st.edit = { k: "rec", i: +D.gre, x: JSON.parse(JSON.stringify(o().recips[+D.gre])), more: [] }; st.q = ""; st.open = null; redraw(); return P.querySelector("#rsArea").scrollIntoView({ block: "start" }); }
+    if (D.gbadd !== undefined) { const bs = [st.edit.x].concat(st.edit.more); st.edit.more.push(gBlank(bs[bs.length - 1].d)); redraw(); const n = P.querySelectorAll('[data-gr="n"]'); if (n.length) { n[n.length - 1].scrollIntoView({ block: "center" }); n[n.length - 1].focus(); } return; }
+    if (D.gbx !== undefined) { st.edit.more.splice(+D.gbx - 1, 1); return redraw(); }
+    if (D.gcall !== undefined) {
+      const O = o(); O.cardAll = !O.cardAll;
+      if (O.cardAll) { if (!O.cardMsg) O.cardMsg = ((O.recips.find(r => (r.m || "").trim()) || {}).m) || ""; O.recips.forEach(r => r.m = O.cardMsg); }
+      return changed();
+    }
     if (D.grx !== undefined) { const r = o().recips[+D.grx]; if (!confirm(`Remove ${r.n || "this recipient"}?`)) return; o().recips.splice(+D.grx, 1); return changed(); }
-    if (D.gme !== undefined) { st.edit.x.me = D.gme === "1"; return redraw(); }
-    if (D.gsur !== undefined) { st.edit.x.s = !st.edit.x.s; return redraw(); }
-    if (D.gsame !== undefined) { const p = o().recips.filter((x, i) => i !== st.edit.i && !x.me && x.a).slice(-1)[0]; if (p) Object.assign(st.edit.x, { a: p.a, u: p.u, pc: p.pc, s: p.s }); return redraw(); }
+    if (D.gme !== undefined) { gB(D.gb).me = D.gme === "1"; return redraw(); }
+    if (D.gsur !== undefined) { const b = gB(D.gb); b.s = !b.s; return redraw(); }
+    if (D.gsame !== undefined) { const bi = +D.gb || 0, bs = [st.edit.x].concat(st.edit.more), p = o().recips.filter((x, i) => i !== st.edit.i && !x.me && x.a).concat(bs.slice(0, bi).filter(x => !x.me && x.a)).slice(-1)[0]; if (p) Object.assign(gB(D.gb), { a: p.a, u: p.u, pc: p.pc, s: p.s }); return redraw(); }
     if (D.gcancel !== undefined) { st.edit = null; return redraw(); }
     if (D.gok !== undefined) {
-      const x = st.edit.x;
-      if (st.edit.k === "type") {
-        if (!x.n.trim()) return toast("Please name the gift type");
-        if (!Object.keys(x.it).length) return toast("Please pick at least one item");
-        if (!rb.picksOk(x)) return toast("Please make all the choices for the gift set");
-        x.n = x.n.trim();
-        if (st.edit.i < 0) o().types.push(x); else o().types[st.edit.i] = x;
-      } else {
-        x.n = x.n.trim(); x.ph = x.ph.trim(); x.a = x.a.trim(); x.u = x.u.trim(); x.pc = x.pc.trim();
-        if (x.n.length < 2) return toast("Please add the recipient's name");
-        if (!x.t && !Object.keys(x.it).length) return toast(o().types.length ? "Please choose a gift type or pick items" : "Please pick at least one item");
-        if (!x.t && !rb.picksOk(x)) return toast("Please make all the choices for the gift set");
-        if (!x.me) {
-          if (!/^[0-9+()\- ]{8,20}$/.test(x.ph)) return toast("Please add a valid phone number");
-          if (x.a.length < 5) return toast("Please add the address");
-          if (!/^\d{6}$/.test(x.pc)) return toast("Please add a 6-digit postal code");
+      const x = st.edit.x, bs = [x].concat(st.edit.more), many = bs.length > 1;
+      if (!Object.keys(x.it).length) return toast("Please pick at least one item");
+      if (!rb.picksOk(x)) return toast("Please make all the choices for the gift set");
+      for (let k = 0; k < bs.length; k++) {
+        const b = bs[k], tag = many ? " (recipient " + (k + 1) + ")" : "";
+        b.n = String(b.n || "").trim(); b.ph = String(b.ph || "").trim(); b.a = String(b.a || "").trim(); b.u = String(b.u || "").trim(); b.pc = String(b.pc || "").trim();
+        if (b.n.length < 2) return toast("Please add the recipient's name" + tag);
+        if (!b.me) {
+          if (!/^[0-9+()\- ]{8,20}$/.test(b.ph)) return toast("Please add a valid phone number" + tag);
+          if (b.a.length < 5) return toast("Please add the address" + tag);
+          if (!/^\d{6}$/.test(b.pc)) return toast("Please add a 6-digit postal code" + tag);
         }
-        if (!x.d) return toast("Please choose a delivery date");
-        if (x.t) { x.it = {}; x.pk = {}; }
-        if (x.me) { x.a = ""; x.u = ""; x.pc = ""; x.s = false; }
-        if (st.edit.i < 0) o().recips.push(x); else o().recips[st.edit.i] = x;
+        if (!b.d) return toast("Please choose a delivery date" + tag);
       }
+      const list = bs.map(b => { const r = Object.assign({}, b, { t: "", it: JSON.parse(JSON.stringify(x.it)), pk: JSON.parse(JSON.stringify(x.pk)) });
+        if (r.me) { r.a = ""; r.u = ""; r.pc = ""; r.s = false; }
+        if (o().cardAll) r.m = o().cardMsg; return r; });
+      if (st.edit.i < 0) o().recips.push(...list); else o().recips.splice(st.edit.i, 1, ...list);
       st.edit = null; changed();
       return toast("Saved on this phone · tap " + (st.M && st.M.status === "ordered" ? "Update order" : "Submit order") + " when you're done");
     }
@@ -2461,15 +2486,16 @@ function wireGift(e, rb, redraw) {
     if (D.gsave !== undefined) {
       if (S.preview) return;
       if (!o().recips.length) return toast("Please add at least one recipient");
-      if (!o().consent) { const c = P.querySelector("[data-gcons]"); if (c) c.scrollIntoView({ block: "center" }); return toast("Please tick the consent box in step 3"); }
+      if (!o().consent) { const c = P.querySelector("[data-gcons]"); if (c) c.scrollIntoView({ block: "center" }); return toast("Please tick the consent box in step 2"); }
       const M = st.who ? st.m : st.M, total = rb.calc().total, paid = M ? M.paid || 0 : 0;
       if (!st.who && e.pay && total > paid && !st.file) { const pf = P.querySelector("[data-pf]"); if (pf) pf.scrollIntoView({ block: "center" }); return toast(paid ? "Please add the top-up screenshot first" : "Please add your payment screenshot first"); }
       b.disabled = true; b.innerHTML = LOADING;
-      const body = { id: e.id, gift: o() }; if (st.who) body.for = st.who;
+      const send = Object.assign({}, o()); if (send.cardAll) send.recips = send.recips.map(r => Object.assign({}, r, { m: send.cardMsg })); delete send.cardAll; delete send.cardMsg;
+      const body = { id: e.id, gift: send }; if (st.who) body.for = st.who;
       const r = await call("respond", body).catch(() => ({}));
       if (!r.ok) {
         b.disabled = false; redraw();
-        const at = String(r.at || ""), who = at.startsWith("r:") ? (o().recips[+at.slice(2)] || {}).n : at.startsWith("t:") ? typeName(at.slice(2)) : "";
+        const at = String(r.at || ""), who = at.startsWith("r:") ? (o().recips[+at.slice(2)] || {}).n : "";
         return toast((GIFT_ERR[r.error] || "Couldn't save. Try again") + (who ? " (" + who + ")" : ""));
       }
       let g = r.gift;
@@ -2479,22 +2505,21 @@ function wireGift(e, rb, redraw) {
       return toast("Order saved");
     }
   };
-  const typeName = id => ((o().types.find(t => t.id === id) || {}).n) || "";
+  const gB = i => +i ? st.edit.more[+i - 1] : st.edit.x;
   const onInput = ev => {
     const t = ev.target, D = t.dataset;
     if (D.gq !== undefined) { st.q = t.value; const pos = t.selectionStart; redraw(); const n = P.querySelector("[data-gq]"); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (x) {} } return; }
-    if (D.gtn !== undefined) st.edit.x.n = t.value;
-    if (D.gr !== undefined) st.edit.x[D.gr] = t.value;
+    if (D.gr !== undefined) gB(D.gb)[D.gr] = t.value;
+    if (D.gcm !== undefined) { o().cardMsg = t.value; o().recips.forEach(r => r.m = t.value); st.keep(); }
     if (D.gmy !== undefined) { o().my[D.gmy] = t.value; st.keep(); }
   };
   const onChange = ev => {
     const t = ev.target, D = t.dataset;
-    if (D.grt !== undefined) { st.edit.x.t = t.value; return redraw(); }
-    if (D.gr === "d") { st.edit.x.d = t.value; return; }
+    if (D.gr === "d") { gB(D.gb).d = t.value; return; }
     if (D.gp !== undefined) { const x = st.edit.x, l = x.pk[D.gp] || (x.pk[D.gp] = []); l[+D.k] = t.value; return; }
     if (D.rfor !== undefined) {
       st.who = t.value; st.file = null; st.edit = null;
-      const fill = m => { st.o = JSON.parse(JSON.stringify((m && m.order) || gEmptyOrder())); st.o.my = st.o.my || { a: "", u: "", pc: "", ph: "" }; st.o.consent = false; st.o.recips.forEach(r => { r.it = r.it || {}; r.pk = r.pk || {}; }); };
+      const fill = m => { st.o = gNorm(JSON.parse(JSON.stringify((m && m.order) || gEmptyOrder()))); st.o.consent = false; };
       if (!st.who) { st.m = null; fill(st.M); return redraw(); }
       st.loading = true; redraw();
       return call("mineof", { id: e.id, for: st.who }).then(r => { st.m = r && r.ok ? r.gift || null : null; }).catch(() => { st.m = null; toast("Couldn't load their order. Try again"); })
@@ -3415,7 +3440,7 @@ const RESOLVE = new URLSearchParams(location.search).get("resolve");
 if (RESOLVE) resolvePage(RESOLVE); else openApp();
 
 // ---- update checker: open copies (Home Screen app / old tab) move to the latest published version ----
-const XV_BUILD = "8e78a810ef";
+const XV_BUILD = "fda56c00e7";
 const UPD = { last: 0, ready: "" };
 (() => { const q = new URLSearchParams(location.search); if (!q.has("xvv")) return; q.delete("xvv"); const s = q.toString();
   try { history.replaceState(history.state, "", location.pathname + (s ? "?" + s : "") + location.hash); } catch (e) {} })();
