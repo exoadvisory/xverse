@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="xv-build" content="fda56c00e7">
+<meta name="xv-build" content="9396ed3c5d">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#15161f">
 <meta name="apple-mobile-web-app-title" content="Xverse">
@@ -2291,11 +2291,12 @@ function giftBlock(e) {
     const q = st.q.trim().toLowerCase();
     const list = cat.items.filter(i => i.v === st.tab && !/choice only/i.test(i.note) && (!q || (i.n + " " + i.x).toLowerCase().includes(q)));
     const n = Object.values(x.it).reduce((s, k) => s + k, 0);
-    let h = `<p style="margin:8px 0 0;color:var(--ink)"><b>${n} item${n === 1 ? "" : "s"}</b>${n ? " · " + money(costOf(x.it)) : ""}</p>
+    let h = `<p style="margin:8px 0 0;color:var(--ink)">For this recipient: <b>${n} item${n === 1 ? "" : "s"}</b>${n ? " · " + money(costOf(x.it)) : ""}</p>
       ${vs.length < 2 ? "" : `<div class="seg2" style="margin-top:10px">`}${vs.length < 2 ? "" : vs.map(v => `<button class="${st.tab === v ? "on" : ""}" data-gtab="${v}">${esc(vName(v))}</button>`).join("") + "</div>"}
       <input data-gq value="${esc(st.q)}" placeholder="Search items" style="margin-top:10px">`;
     const row = i => { const k = x.it[i.c] || 0; return `<div class="qty gitem"><span>${esc(i.n)} <small>${money(i.p)}${i.p2 ? ` (2 or more: ${money(i.p2)} each)` : ""}${i.al ? " · 🍷 contains alcohol" : ""}</small>${i.x ? `<br><small class="gx">${esc(i.x)}</small>` : ""}</span>
       <span class="st"><button data-gi="${i.c}" data-d="-1"${!k || locked ? " disabled" : ""}>−</button><b>${k}</b><button data-gi="${i.c}" data-d="1"${locked ? " disabled" : ""}>+</button></span></div>
+      ${k >= 2 ? `<p class="gtip" style="margin:6px 0 4px">${k} × to the same address.<br>For different clients, use "+ Add another address" below.</p>` : ""}
       ${k && i.ch.length ? pickRows(x, i) : ""}`; };
     if (q || !list.length) return h + (list.map(row).join("") || `<p style="margin:10px 0 0">No items found.</p>`);
     // folds from the Products "Group" column: "Section" or "Section › Sub-section", in sheet order
@@ -2352,6 +2353,7 @@ function giftBlock(e) {
         ${cat.card ? (st.o.cardAll ? `<p style="margin:8px 0 0"><small>Card message: the same for all recipients (set in Step 1).</small></p>` : `<label>Card message (optional)</label><textarea data-gr="m" data-gb="${bi}">${esc(b.m)}</textarea>`) : ""}</div>`;
       };
       return h + `<div class="card fm qcard" style="text-align:left"><b>${st.edit.i < 0 ? "Add recipient" : "Edit recipient"}</b>
+        <p style="margin:4px 0 0">Pick the gift for one recipient only.<br>Same gift for other clients? Simply add their addresses below, same order will be applied.</p>
         <label>Gift</label>${picker(r, locked)}</div>
         <div class="card fm qcard" style="text-align:left">${blocks.map(blk).join("")}
         <button class="calbtn" data-gbadd>+ Add another address (same gift)</button></div>
@@ -3440,7 +3442,7 @@ const RESOLVE = new URLSearchParams(location.search).get("resolve");
 if (RESOLVE) resolvePage(RESOLVE); else openApp();
 
 // ---- update checker: open copies (Home Screen app / old tab) move to the latest published version ----
-const XV_BUILD = "fda56c00e7";
+const XV_BUILD = "9396ed3c5d";
 const UPD = { last: 0, ready: "" };
 (() => { const q = new URLSearchParams(location.search); if (!q.has("xvv")) return; q.delete("xvv"); const s = q.toString();
   try { history.replaceState(history.state, "", location.pathname + (s ? "?" + s : "") + location.hash); } catch (e) {} })();
