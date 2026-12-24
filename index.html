@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="xv-build" content="713e383c2f">
+<meta name="xv-build" content="68780981e3">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#15161f">
 <meta name="apple-mobile-web-app-title" content="Xverse">
@@ -275,6 +275,7 @@ details.more2 summary{cursor:pointer;color:var(--muted);font-size:13px;font-weig
 .evcover{position:relative;min-height:170px;padding:calc(54px + env(safe-area-inset-top)) 16px 16px;color:#fff;background:linear-gradient(135deg,#2f3240,#7a5c66 60%,#c4877f);display:flex;flex-direction:column;justify-content:flex-end}
 .evcover .bdg{background:rgba(255,255,255,.22);color:#fff;align-self:flex-start}
 .evcover h2{margin:6px 0 2px;font-size:22px}.evcover p{margin:0;opacity:.9;font-size:14px}
+.evcover{padding-left:max(16px, calc((100% - 640px) / 2 + 14px));padding-right:max(14px, calc((100% - 640px) / 2 + 14px))}
 .evback{position:absolute;top:calc(10px + env(safe-area-inset-top));left:10px;border:0;background:rgba(0,0,0,.25);color:#fff;width:40px;height:40px;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .evbody{max-width:640px;margin:0 auto;padding:14px}
 .evbody .card{margin-bottom:14px;padding:16px}
@@ -339,6 +340,8 @@ details.more2 summary{cursor:pointer;color:var(--muted);font-size:13px;font-weig
 .gvc{color:#fff;text-align:center;margin-top:14px;font-size:14.5px;line-height:1.45;max-width:520px}.gvc small{color:#cfcad3;font-size:13px}.gvx{position:absolute;top:calc(env(safe-area-inset-top) + 12px);right:14px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:18px;cursor:pointer}
 .gsv{position:fixed;inset:0;z-index:70;background:var(--bg);overflow-y:auto;padding:calc(env(safe-area-inset-top) + 16px) 14px calc(100px + env(safe-area-inset-bottom))}.gsv h2{margin:4px 0 2px;font-size:20px}.gsv .gsr{border-top:1px solid #f1ece4;padding:10px 0;font-size:14px;line-height:1.5}.gsv .gsr:first-child{border-top:0}
 .gsv .gsr small{color:var(--muted)}.gsv .gsb{position:fixed;left:0;right:0;bottom:0;z-index:71;background:rgba(255,253,249,.97);border-top:1px solid var(--line);padding:10px 14px calc(12px + env(safe-area-inset-bottom));display:flex;gap:8px}.gsv .gsb .btn{flex:1}
+.gsv,.gsv .gsb{padding-left:max(14px, calc((100% - 640px) / 2 + 14px));padding-right:max(14px, calc((100% - 640px) / 2 + 14px))}.gsv .gsb .btn{max-width:300px}.gsv .gsb{justify-content:center}
+.gvc .gx{display:block;margin-top:6px}
 .gedit{position:fixed;inset:0;z-index:45;background:rgba(10,10,15,.42);display:flex;align-items:flex-end;justify-content:center}
 .gep{background:var(--bg);width:100%;max-width:640px;height:calc(100% - env(safe-area-inset-top) - 28px);border-radius:18px 18px 0 0;display:flex;flex-direction:column;box-shadow:0 -8px 28px rgba(0,0,0,.18);overflow:hidden}
 .gehd{display:flex;align-items:center;gap:10px;padding:14px 14px 12px 18px;border-bottom:1px solid var(--line)}.gehd b{flex:1;font-size:17px}.gehd button{width:34px;height:34px;border-radius:50%;border:0;background:#f3ede2;font-size:15px;cursor:pointer;color:var(--ink)}
@@ -369,7 +372,7 @@ details.more2 summary{cursor:pointer;color:var(--muted);font-size:13px;font-weig
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom));z-index:80;background:var(--ink);color:#fff;border-radius:999px;padding:9px 16px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.2)}
 .welc p{display:flex;gap:10px;margin:0 0 12px;text-align:left;font-size:15px;line-height:1.45}.welc p span:first-child{font-size:20px;line-height:1.2}
 .joinchip{display:block;width:100%;margin:2px 0 10px;border:1px dashed var(--line);background:#fff;border-radius:12px;padding:9px 12px;font-weight:600;font-size:14px;line-height:1.3;font-family:inherit;color:var(--ink);text-align:left;cursor:pointer}
-.updbar{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 10px);z-index:90;border:0;border-radius:14px;background:var(--ink);color:#fff;font:600 14px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:12px 14px;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer}
+.updbar{position:fixed;left:max(12px, calc(50% - 308px));right:max(12px, calc(50% - 308px));top:calc(env(safe-area-inset-top) + 10px);z-index:90;border:0;border-radius:14px;background:var(--ink);color:#fff;font:600 14px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:12px 14px;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer}
 
 /* check-in */
 .cicard.done{background:#eef7f1;border-color:#cfe8d8}.cicard.done b{color:#2f8f6b}
@@ -3536,7 +3539,7 @@ const RESOLVE = new URLSearchParams(location.search).get("resolve");
 if (RESOLVE) resolvePage(RESOLVE); else openApp();
 
 // ---- update checker: open copies (Home Screen app / old tab) move to the latest published version ----
-const XV_BUILD = "713e383c2f";
+const XV_BUILD = "68780981e3";
 const UPD = { last: 0, ready: "" };
 (() => { const q = new URLSearchParams(location.search); if (!q.has("xvv")) return; q.delete("xvv"); const s = q.toString();
   try { history.replaceState(history.state, "", location.pathname + (s ? "?" + s : "") + location.hash); } catch (e) {} })();
