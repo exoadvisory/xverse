@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="xv-build" content="9add9ac078">
+<meta name="xv-build" content="ea86ff4a2c">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#15161f">
 <meta name="apple-mobile-web-app-title" content="Xverse">
@@ -336,6 +336,12 @@ details.more2 summary{cursor:pointer;color:var(--muted);font-size:13px;font-weig
 .gvc{color:#fff;text-align:center;margin-top:14px;font-size:14.5px;line-height:1.45;max-width:520px}.gvc small{color:#cfcad3;font-size:13px}.gvx{position:absolute;top:calc(env(safe-area-inset-top) + 12px);right:14px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:18px;cursor:pointer}
 .gsv{position:fixed;inset:0;z-index:70;background:var(--bg);overflow-y:auto;padding:calc(env(safe-area-inset-top) + 16px) 14px calc(100px + env(safe-area-inset-bottom))}.gsv h2{margin:4px 0 2px;font-size:20px}.gsv .gsr{border-top:1px solid #f1ece4;padding:10px 0;font-size:14px;line-height:1.5}.gsv .gsr:first-child{border-top:0}
 .gsv .gsr small{color:var(--muted)}.gsv .gsb{position:fixed;left:0;right:0;bottom:0;z-index:71;background:rgba(255,253,249,.97);border-top:1px solid var(--line);padding:10px 14px calc(12px + env(safe-area-inset-bottom));display:flex;gap:8px}.gsv .gsb .btn{flex:1}
+.gedit{position:fixed;inset:0;z-index:45;background:rgba(10,10,15,.42);display:flex;align-items:flex-end;justify-content:center}
+.gep{background:var(--bg);width:100%;max-width:640px;height:calc(100% - env(safe-area-inset-top) - 28px);border-radius:18px 18px 0 0;display:flex;flex-direction:column;box-shadow:0 -8px 28px rgba(0,0,0,.18);overflow:hidden}
+.gehd{display:flex;align-items:center;gap:10px;padding:14px 14px 12px 18px;border-bottom:1px solid var(--line)}.gehd b{flex:1;font-size:17px}.gehd button{width:34px;height:34px;border-radius:50%;border:0;background:#f3ede2;font-size:15px;cursor:pointer;color:var(--ink)}
+.gesc{flex:1;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:12px 12px 6px}.geft{display:flex;gap:8px;padding:10px 14px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:rgba(255,253,249,.97)}.geft .btn{flex:1}
+.gedit.in{animation:gfade .22s ease-out}.gedit.in .gep{animation:gup .3s cubic-bezier(.2,.8,.2,1)}@keyframes gfade{from{background:rgba(10,10,15,0)}}@keyframes gup{from{transform:translateY(100%)}}
+.gedit.out{background:rgba(10,10,15,0);transition:background .2s}.gedit.out .gep{transform:translateY(100%);transition:transform .2s ease-in}
 .gsum{margin-top:10px}.gsum>b{display:block;margin-bottom:2px}.gtot{border-top:1px solid var(--line);margin-top:6px}.gnote{margin:10px 0 0;padding:10px 12px;background:#fbf1ec;border-radius:12px;color:var(--ink);line-height:1.5}
 .gcons{display:flex;gap:10px;align-items:flex-start;text-align:left;border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px 12px;margin-top:12px;font:inherit;font-size:13px;line-height:1.45;color:var(--ink);cursor:pointer;width:100%}
 .gcons i{flex:none;width:20px;height:20px;border-radius:6px;border:2px solid #cfc6b8;margin-top:1px}.gcons.on i{background:var(--rose2);border-color:var(--rose2)}.gcons.on i::after{content:"✓";color:#fff;font-style:normal;font-weight:800;font-size:13px;display:block;text-align:center;line-height:16px}
@@ -2404,13 +2410,14 @@ function giftBlock(e) {
     if (!cat) return `<div class="card"><p style="margin:0">${G.error ? "Couldn't load the gift list. Please try again later." : "Loading…"}</p></div>`;
     const locked = e.closed || e.status === "cancelled";
     let h = "";
-    if (canFill && !st.edit) {
+    if (canFill) {
       h += `<div class="card fm" style="text-align:left"><b>Answering for</b><select data-rfor>${st.need ? `<option value=""${st.who ? "" : " selected"} disabled>Choose who you're answering for</option>` : `<option value="">Me (${esc(myA)})</option>`}
         ${e.fill.filter(p => p.n !== S.me.name).map(p => `<option value="${esc(p.n)}"${st.who === p.n ? " selected" : ""}>${esc(p.a)}</option>`).join("")}</select></div>`;
       if (st.loading) return h + `<p style="text-align:center;margin:0 0 14px">Loading…</p>`;
       if (st.need && !st.who) return h;
     }
-    // --- adding / editing a recipient: the gift first, then one or more addresses for it ---
+    // --- adding / editing a recipient: a panel that slides up over the order (the page underneath doesn't move) ---
+    let sheet = "";
     if (st.edit && st.edit.k === "rec") {
       const r = st.edit.x, blocks = [r].concat(st.edit.more), many = blocks.length > 1;
       const blk = (b, bi) => {
@@ -2427,18 +2434,21 @@ function giftBlock(e) {
         <label>Preferred delivery date</label><select data-gr="d" data-gb="${bi}"><option value="">Choose a date</option>${cat.dates.map(d => `<option value="${d}"${b.d === d ? " selected" : ""}>${esc(gDay(d))}</option>`).join("")}</select>
         ${cat.card ? (st.o.cardAll ? `<p style="margin:8px 0 0"><small>Card message: the same for all recipients (set in Step 1).</small></p>` : `<label>Card message (optional)</label><textarea data-gr="m" data-gb="${bi}">${esc(b.m)}</textarea>`) : ""}</div>`;
       };
-      return h + `<div class="card fm qcard" style="text-align:left"><b>${st.edit.i < 0 ? "Add recipient" : "Edit recipient"}</b>
-        <p style="margin:4px 0 0">Pick the gift for one recipient only.<br>Same gift for other clients? Simply add their addresses below, same order will be applied.</p>
-        <label>Gift</label>${picker(r, locked)}</div>
-        <div class="card fm qcard" style="text-align:left">${blocks.map(blk).join("")}
-        <button class="calbtn" data-gbadd>+ Add another address (same gift)</button></div>
-        <div class="btns" style="margin:0 0 14px"><button class="btn ghost" data-gcancel>Cancel</button><button class="btn rose" data-gok>${many ? "Save " + blocks.length + " recipients" : "Save recipient"}</button></div>`;
+      sheet = `<div class="gedit${st.anim ? " in" : ""}"><div class="gep" role="dialog" aria-modal="true">
+        <div class="gehd"><b>${st.edit.i < 0 ? "Add recipient" : "Edit recipient"}</b><button data-gcancel aria-label="Close">✕</button></div>
+        <div class="gesc"><div class="card fm qcard" style="text-align:left;margin-top:0">
+          <p style="margin:0">Pick the gift for one recipient only.<br>Same gift for other clients? Simply add their addresses below, same order will be applied.</p>
+          <label>Gift</label>${picker(r, locked)}</div>
+          <div class="card fm qcard" style="text-align:left">${blocks.map(blk).join("")}
+          <button class="calbtn" data-gbadd>+ Add another address (same gift)</button></div></div>
+        <div class="geft"><button class="btn ghost" data-gcancel>Cancel</button><button class="btn rose" data-gok>${many ? "Save " + blocks.length + " recipients" : "Save recipient"}</button></div></div></div>`;
+      st.anim = false;
     }
     const M = st.who ? st.m : st.M, calc = giftCalc(cat, st.o);
     h += `<div class="card" style="text-align:left"><b>${st.who ? esc(((e.fill || []).find(p => p.n === st.who) || {}).a || "") + "'s order" : M && M.status === "ordered" ? "Your order" : "Place your order"}</b><p style="margin:2px 0 0">${locked ? "Orders closed" : "Closes " + esc(closesText(e))}</p>${st.draft && !st.who ? `<p style="margin:6px 0 0;color:var(--rose2);font-weight:600">You have unsaved changes on this phone.</p>` : ""}${M && M.status === "ordered" && M.order ? `<button class="calbtn" data-gsumv>View order summary${st.draft && !st.who ? " (last saved)" : ""}</button>` : ""}</div>`;
     // step 1: recipients
     const anyMe = st.o.recips.some(r => r.me);
-    h += `<div class="card" style="text-align:left"><b>Step 1 · Recipients${st.o.recips.length ? " (" + st.o.recips.length + ")" : ""}</b>
+    h += `<div class="card" style="text-align:left"><b>Step 1 · Gifts & recipients${st.o.recips.length ? " (" + st.o.recips.length + ")" : ""}</b>
       ${cat.card && !locked && st.o.recips.length >= 2 ? `<div class="swr" style="margin-top:6px"><span style="font-size:13.5px">Use the same card message for all recipients</span><button class="sw${st.o.cardAll ? " on" : ""}" data-gcall></button></div>
         ${st.o.cardAll ? `<div class="fm"><textarea data-gcm placeholder="Card message for every recipient">${esc(st.o.cardMsg)}</textarea></div>` : ""}` : ""}
       ${st.o.recips.map((r, i) => `<div class="rrow" style="align-items:flex-start"><span><b>${esc(r.n)}</b><br><small>${itemsText(r.it, r.pk)}</small><br><small>${esc(r.me ? "Deliver to me" : [r.a, r.u, r.pc].filter(Boolean).join(" "))} · ${esc(r.d ? gDay(r.d) : "no date")}</small>${locked ? "" : `<br><button class="linkbtn" data-grd="${i}">Same gift for another client</button>`}</span><span style="white-space:nowrap">${money(calc.per[i] || 0)}${locked ? "" : `<br><button class="linkbtn" data-gre="${i}">Edit</button> · <button class="linkbtn" data-grx="${i}" style="color:var(--bad)">Remove</button>`}</span></div>`).join("")}
@@ -2466,7 +2476,7 @@ function giftBlock(e) {
         <button class="calbtn" data-pf>${st.file ? "Screenshot ready: " + esc(st.file.name) : M && M.proofs ? "+ Add another payment screenshot" : "+ Add payment screenshot"}</button><input type="file" id="pfIn" accept="image/*,application/pdf" hidden>
         ${M && M.proofs ? `<p style="margin:6px 0 0;color:#2f8f6b;font-weight:600">${M.proofs} screenshot${M.proofs === 1 ? "" : "s"} received ✓</p>` : ""}`;
     }
-    return h + `</div>`;
+    return h + `</div>` + sheet;
   };
   return { st, html, calc: () => giftCalc(cat, st.o), picksOk, by };
 }
@@ -2496,9 +2506,12 @@ const GIFT_ERR = { gift_consent: "Please tick the consent box in step 2", gift_n
   gift_type: "Please choose a gift type", gift_empty: "Please pick at least one item", gift_picks: "Please make all the choices for the gift set", gift_type_name: "Please name the gift type",
   gift_my_address: "Please add your delivery address and phone (for \"Deliver to me\")", gift_qty: "Max 99 of an item", gift_too_many: "Max 300 recipients", gift_choice_only: "That item comes with The Imperial Treasure Chest only",
   closed: "Sorry, orders have closed", not_invited: "You're not on the list for this order" };
-function wireGift(e, rb, redraw) {
+function wireGift(e, rb, redraw0) {
   unwireRespond();
   const P = $("evPage"), st = rb.st, o = () => st.o;
+  const redraw = () => { const s = P.querySelector(".gesc"), top = s ? s.scrollTop : 0, pt = P.scrollTop; redraw0(); const n = P.querySelector(".gesc"); if (n && s) n.scrollTop = top; P.scrollTop = pt; };
+  const openEd = ed => { st.edit = ed; st.q = ""; st.open = null; st.anim = true; redraw(); };
+  const closeEd = then => { const g = P.querySelector(".gedit"); if (g) g.classList.add("out"); setTimeout(() => { st.edit = null; if (then) then(); else redraw(); }, g ? 200 : 0); };
   const changed = () => { st.keep(); redraw(); };
   const onClick = async ev => {
     const b = ev.target.closest("button"); if (!b || b.disabled) return;
@@ -2510,16 +2523,14 @@ function wireGift(e, rb, redraw) {
     if (D.gsumv !== undefined) return gSumShow(e, st.who ? st.m : st.M, false);
     if (D.gradd !== undefined) {
       const last = o().recips[o().recips.length - 1];
-      st.edit = { k: "rec", i: -1, x: Object.assign(gBlank(last ? last.d : ""), { t: "", it: {}, pk: {} }), more: [] };
-      st.q = ""; st.open = null; redraw(); return P.querySelector("#rsArea").scrollIntoView({ block: "start" });
+      return openEd({ k: "rec", i: -1, x: Object.assign(gBlank(last ? last.d : ""), { t: "", it: {}, pk: {} }), more: [] });
     }
     if (D.grd !== undefined) {
       const src = o().recips[+D.grd];
-      st.edit = { k: "rec", i: -1, x: Object.assign(gBlank(src.d), { t: "", it: JSON.parse(JSON.stringify(src.it || {})), pk: JSON.parse(JSON.stringify(src.pk || {})) }), more: [] };
-      st.q = ""; st.open = null; redraw(); return P.querySelector("#rsArea").scrollIntoView({ block: "start" });
+      return openEd({ k: "rec", i: -1, x: Object.assign(gBlank(src.d), { t: "", it: JSON.parse(JSON.stringify(src.it || {})), pk: JSON.parse(JSON.stringify(src.pk || {})) }), more: [] });
     }
-    if (D.gre !== undefined) { st.edit = { k: "rec", i: +D.gre, x: JSON.parse(JSON.stringify(o().recips[+D.gre])), more: [] }; st.q = ""; st.open = null; redraw(); return P.querySelector("#rsArea").scrollIntoView({ block: "start" }); }
-    if (D.gbadd !== undefined) { const bs = [st.edit.x].concat(st.edit.more); st.edit.more.push(gBlank(bs[bs.length - 1].d)); redraw(); const n = P.querySelectorAll('[data-gr="n"]'); if (n.length) { n[n.length - 1].scrollIntoView({ block: "center" }); n[n.length - 1].focus(); } return; }
+    if (D.gre !== undefined) return openEd({ k: "rec", i: +D.gre, x: JSON.parse(JSON.stringify(o().recips[+D.gre])), more: [] });
+    if (D.gbadd !== undefined) { const bs = [st.edit.x].concat(st.edit.more); st.edit.more.push(gBlank(bs[bs.length - 1].d)); redraw(); const sc = P.querySelector(".gesc"), n = P.querySelectorAll('.gesc [data-gr="n"]'); if (sc && n.length) { const el = n[n.length - 1]; sc.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - 90), behavior: "smooth" }); el.focus({ preventScroll: true }); } return; }
     if (D.gbx !== undefined) { st.edit.more.splice(+D.gbx - 1, 1); return redraw(); }
     if (D.gcall !== undefined) {
       const O = o(); O.cardAll = !O.cardAll;
@@ -2530,7 +2541,7 @@ function wireGift(e, rb, redraw) {
     if (D.gme !== undefined) { gB(D.gb).me = D.gme === "1"; return redraw(); }
     if (D.gsur !== undefined) { const b = gB(D.gb); b.s = !b.s; return redraw(); }
     if (D.gsame !== undefined) { const bi = +D.gb || 0, bs = [st.edit.x].concat(st.edit.more), p = o().recips.filter((x, i) => i !== st.edit.i && !x.me && x.a).concat(bs.slice(0, bi).filter(x => !x.me && x.a)).slice(-1)[0]; if (p) Object.assign(gB(D.gb), { a: p.a, u: p.u, pc: p.pc, s: p.s }); return redraw(); }
-    if (D.gcancel !== undefined) { st.edit = null; return redraw(); }
+    if (D.gcancel !== undefined) return closeEd();
     if (D.gok !== undefined) {
       const x = st.edit.x, bs = [x].concat(st.edit.more), many = bs.length > 1;
       if (!Object.keys(x.it).length) return toast("Please pick at least one item");
@@ -2550,7 +2561,7 @@ function wireGift(e, rb, redraw) {
         if (r.me) { r.a = ""; r.u = ""; r.pc = ""; r.s = false; }
         if (o().cardAll) r.m = o().cardMsg; return r; });
       if (st.edit.i < 0) o().recips.push(...list); else o().recips.splice(st.edit.i, 1, ...list);
-      st.edit = null; changed();
+      closeEd(changed);
       return toast("Saved on this phone · tap " + (st.M && st.M.status === "ordered" ? "Update order" : "Submit order") + " when you're done");
     }
     if (D.gcons !== undefined) { o().consent = !o().consent; return redraw(); }
@@ -3519,7 +3530,7 @@ const RESOLVE = new URLSearchParams(location.search).get("resolve");
 if (RESOLVE) resolvePage(RESOLVE); else openApp();
 
 // ---- update checker: open copies (Home Screen app / old tab) move to the latest published version ----
-const XV_BUILD = "9add9ac078";
+const XV_BUILD = "ea86ff4a2c";
 const UPD = { last: 0, ready: "" };
 (() => { const q = new URLSearchParams(location.search); if (!q.has("xvv")) return; q.delete("xvv"); const s = q.toString();
   try { history.replaceState(history.state, "", location.pathname + (s ? "?" + s : "") + location.hash); } catch (e) {} })();
